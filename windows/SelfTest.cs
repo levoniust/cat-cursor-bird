@@ -32,6 +32,23 @@ static class SelfTest
             var p = f.anim.pose; worst = new[] { worst, p.head.Length, p.hip.Length, p.chest.Length, p.fl.Length }.Max(); if (float.IsNaN(worst)) worst = 999; return m;
         }); Check("body holds together", worst < 95, worst);
         f = Fresh(); for (int i = 0; i < 40; i++) { var m = At(900, 500); m.leftClicks = 1; f.step(0.5, m); } Check("survives a slow computer", f.anim.pose.head.Length < 95);
+        // The snake: its body lies on the path it took, it rolls on the right side, and its tail stays out of its body.
+        var snake = Style.Builtins.First(x => x.animal == Animal.snake); Follower Snake() { var q = new Follower { size = 0.72 }; q.anim.kind = Animal.snake; q.jump(new P2(500, 500)); Go(1.5, q, (t, i) => At(500, 500)); return q; }
+        foreach (int way in new[] { 1, -1 })
+        {
+            f = Snake(); float most = 0, wrong = 0; Go(4, f, (t, i) => { if (t > 1.5) { float b = -f.anim.pose.bendB.x * way; most = Math.Max(most, b); wrong = Math.Min(wrong, b); } return At(500 + 170 * Math.Sin(t * 3 * way), 670 - 170 * Math.Cos(t * 3)); }); Check("snake bends along a circle " + way, most > 0.6f && wrong > -0.1f, most + " " + wrong);
+            f = Snake(); Go(0.8, f, (t, i) => { var m = At(500, 500); m.scroll = i % 4 == 0 ? -6 * way : 0; return m; }); Check(way > 0 ? "snake rolls on its back when you scroll down" : "snake rolls on its belly when you scroll up", f.anim.pose.side * way > 0.9f && f.anim.pose.hoop > 0.9f, f.anim.pose.side);
+        }
+        foreach (var act in new[] { Act.sit, Act.purr, Act.meow, Act.bothPaws, Act.fall })
+        {
+            var an = new Animator { kind = Animal.snake }; for (int i = 0; i < 60; i++) an.step(1 / 60f); an.play(act); float least = 99;
+            for (int i = 0; i < 420; i++)
+            {
+                an.step(1 / 60f); var body = Rig.Build(an.pose, snake, an.heading, an.eyes, -1, an.time).prims.Where(x => (int)x.info.x == (int)Part.tail).ToList(); var tip = body[body.Count - 1].b;
+                foreach (var x in body.Take(18)) { float px = x.a.x - tip.x, py = x.a.y - tip.y, pz = x.a.z - tip.z; least = Math.Min(least, (float)Math.Sqrt(px * px + py * py + pz * pz) - x.a.w); }
+            }
+            Check("snake's tail stays out of its body: " + act, least > -1.5f, least);
+        }
         f = Fresh(); Check("slow move walks", Go(1, f, (t, i) => At(500 + 90 * t, 500)).Contains(Act.walk));
         MouseSample Still500(Action<int, Box> c, int i) { var b = new Box { m = At(500, 500) }; c(i, b); return b.m; }
         bool Does(double secs, Act a, Action<int, Box> c) { f = Fresh(); return Go(secs, f, (t, i) => Still500(c, i)).Contains(a); }

@@ -5,7 +5,7 @@ Id: `cornsnake`          Animal: `snake`          Word it says: HISS!
 
 ## Look
 Outline: a coil with a raised head, or one long wave; forked tongue.
-Different from the cat's body: no legs. The body is a chain of 30 bones whose bends are blended between a wave and a coil, so it winds up and unrolls. The neck is a curve from the coil to the head.
+Different from the cat's body: no legs. The body is a chain of 30 bones whose bends are blended between a wave and a coil, so it winds up and unrolls. While it moves, the body lies on the path it took over the ground, and its waves stand still on the ground (flatter when it goes fast). Parts that would cut into each other push each other apart. The neck is a curve from the coil to the head.
 Photos seen: none, drawn from descriptions of the animal.
 
 | Part | Colour | From which style setting |
@@ -25,7 +25,7 @@ Patterns that need care: all of them follow the length of the body. Neighbouring
 | idle | coiled up, two flicks of the tongue and a pause |
 | walk / run | slithers with its head up / low and fast |
 | left / right / middle click | a tap with its nose / a slap with its tail / strikes |
-| drag / scroll | bites and is pulled along / bites its tail and rolls like a hoop |
+| drag / scroll | bites and is pulled along / bites its tail and rolls like a hoop, always head first: on its back when you scroll down, on its belly when you scroll up |
 | volume (its call) | rears up and hisses |
 | gentle shake / hard shake | dances as if to a flute / collapses, chin up |
 | busy | tips its head one way and the other |

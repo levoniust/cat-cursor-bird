@@ -42,7 +42,7 @@ sealed class Follower
         if (idle < wasIdle) nextStretch = random(12, 17);
         if (idle == 0 || m.typed) { if (calm > 0) { playFrom = random(11, 14); playFor = random(14, 20); } calm = 0; } else calm += dt;
         shrink += ((m.small ? 0.62 : 1) - shrink) * (1 - Math.Exp(-12 * dt));
-        double k = size * shrink; var act = anim.act;
+        double k = size * shrink; var act = anim.act; var was = pos;
 
         // Shake: several quick left-right reversals. Speed tells petting from shaking.
         if (dx != 0)
@@ -66,7 +66,7 @@ sealed class Follower
         if (leash > reachLeash)
         {
             trail = new P2(m.p.x - px / leash * reachLeash, m.p.y - py / leash * reachLeash);
-            wanted = (float)Math.Atan2(py / 0.62, px);
+            wanted = (float)Math.Atan2(py / (anim.kind == Animal.snake ? 0.42 : 0.62), px);     // the snake lies along its path, so it needs the true angle
         }
         // Settle facing the viewer, so the body never hides what the pointer is on for long.
         else if (idle > 0.35 && !m.left && act != Act.fall && act != Act.purr && act != Act.bonk) wanted = cos(wanted) <= 0 ? -2.35f : -0.8f;
@@ -102,10 +102,10 @@ sealed class Follower
         scrollIdle = m.scroll != 0 ? 0 : scrollIdle + dt;
         bool moving = unit > 26 || err > 9 * k;
         void Hit(Act a) { anim.play(a, true); cue = a; }
-        if (m.hit is float wall) { anim.heading = wanted = wall; reversals.Clear(); Hit(Act.bonk); }
+        if (m.hit is float wall) { anim.heading = wanted = wall; anim.straighten(); reversals.Clear(); Hit(Act.bonk); }
         else if (shake is Act s)
         {
-            if (s == Act.fall) { anim.heading = cos(anim.heading) <= 0 ? -2.75f : -0.4f; wanted = anim.heading; }
+            if (s == Act.fall) { anim.heading = cos(anim.heading) <= 0 ? -2.75f : -0.4f; wanted = anim.heading; anim.straighten(); }
             Hit(s);
         }
         else if (m.leftClicks > 0) Hit(Act.leftPaw);
@@ -137,7 +137,8 @@ sealed class Follower
 
         anim.gait = anim.act == Act.run ? (float)Math.Min(3.4, Math.Max(2, unit / 120)) : (float)Math.Min(2.6, Math.Max(1.1, unit / 55));
         if (m.scroll != 0) anim.rollSpeed = clamp((float)Math.Abs(m.scroll) * 1.1f + 4, 4, 16) * (m.scroll > 0 ? -1 : 1);
+        if (anim.kind == Animal.snake) anim.gait = anim.travel((float)((pos.x - was.x) / k), (float)((pos.y - was.y) / k / 0.42), (float)dt);
         anim.step((float)dt);
     }
-    public void jump(P2 p) { pos = p; last = p; trail = null; }
+    public void jump(P2 p) { pos = p; last = p; trail = null; anim.straighten(); }
 }
