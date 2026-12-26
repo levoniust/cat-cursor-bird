@@ -23,6 +23,6 @@ The other animals share one four-legged body. The bird has its own, in `windows/
 
 - Windows: built on Windows 11, `--logictest` all 98 checks pass, `--sheet` drawn with Direct3D.
 - Mac: not built (needs a Mac). The Swift moves and bones were compiled on Linux and give the same numbers as the C# in 960 frames; the shader text was compared with the HLSL.
-- The other animals: same bones as upstream in 7,680 frames.
+- The other animals: same bones as upstream in 7,680 frames.  The 12 other pets were also drawn with the shader before and after the rework (8 poses each): identical pixels.
 
 No LICENSE file exists upstream, so this fork has none either.
