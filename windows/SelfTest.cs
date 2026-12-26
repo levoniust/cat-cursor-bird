@@ -94,6 +94,12 @@ static class SelfTest
             var named = plain.Copy(); named.word = "HELLO"; Check("a bird with its own word keeps it", named.Call(Animal.cat) == "HELLO" && named.Voice(Animal.cat) == Animal.bird && Style.Builtins[0].Voice(Animal.dog) == Animal.cat);
             b.play(Act.sit); for (int k = 0; k < 300; k++) b.step(1 / 60f); float fry = b.pose.snack; b.play(Act.walk); for (int k = 0; k < 40; k++) b.step(1 / 60f); Check("the bird eats a fry, and drops it to leave", fry > 0.4f && b.pose.snack < 0.05f, fry + " " + b.pose.snack);
         }
+        {   // Two birds: the jenday comes first, and one can be turned into the other.
+            var birds = Style.Builtins.Where(x => x.animal == Animal.bird).ToList(); var other = birds[1].Copy(); other.Become("jenday"); var old = new Dictionary<string, object> { ["animal"] = "bird" };
+            Check("the jenday is the first bird", string.Join(" ", birds.Select(x => x.id)) == "jenday conure" && string.Join(" ", Style.Breeds) == "jenday conure" && birds[0].breed == 1 && birds[1].breed == 0);
+            Check("a bird can become the other", other.breed == 1 && other.fur == birds[0].fur && other.inner == birds[0].inner && Style.FromJson(other.ToJson()).breed == 1 && Style.FromJson(old).breed == 0);
+            var hat = birds[0].Copy(); hat.accessory = Accessory.santa; int Crest(Style s) => Rig.Build(new Animator { bird = true }.pose, s, -2.3f, EyeMode.open, -1, 0).prims.Count(q => (int)q.info.x == (int)Part.ear); Check("no crest under a hat", Crest(birds[0]) == 3 && Crest(hat) == 0);
+        }
         var conure = Style.Builtins.FirstOrDefault(x => x.id == "conure"); Check("conure is a bird that squawks", conure != null && conure.animal == Animal.bird && conure.word == "SQUAWK!" && Style.Word(Animal.bird) == "SQUAWK!");
         var a1 = new Model(); a1.set.sounds = false; a1.set.soundVolume = 0.3; a1.Select("marmalade"); a1.Edit(x => x.fur = "3366FF"); a1.Edit(x => x.name = "Blue"); Check("editing a built-in makes one copy", a1.custom.Count == 1 && a1.Current.name == "Blue" && Style.Builtins[1].fur == "F08C2E");
         a1.Save(); var b1 = new Model(); Check("settings and styles survive a restart", b1.custom.Count == 1 && b1.Current.Key == a1.Current.Key && !b1.set.sounds && b1.set.soundVolume == 0.3); b1.Remove(b1.Current); Check("delete falls back to Midnight", b1.custom.Count == 0 && b1.Current.id == "midnight"); b1.Save();

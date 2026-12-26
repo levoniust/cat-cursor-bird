@@ -6,6 +6,7 @@ import simd
 let px = CGFloat(Double(ProcessInfo.processInfo.environment["SCALE"] ?? "1")!)   // 2 = twice as sharp
 let ink = NSColor(hex: "141414"), paper = NSColor(hex: "E8E8E8"), gold = NSColor(hex: "E5B437")
 func style(_ id: String) -> Style { Style.builtins.first { $0.id == id }! }
+let crowd = Style.builtins.filter { $0.id != "conure" }        // one bird is enough on the poster
 func font(_ s: CGFloat, _ w: NSFont.Weight = .heavy) -> NSFont { let f = NSFont.systemFont(ofSize: s, weight: w); return NSFont(descriptor: f.fontDescriptor.withDesign(.rounded)!, size: s)! }
 func context(_ w: Int, _ h: Int) -> CGContext {
     CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
@@ -50,7 +51,7 @@ if CommandLine.arguments[1] == "poster" || CommandLine.arguments[1] == "moves" {
     let cols = moves ? 5 : 6
     for i in 0..<(moves ? 10 : 12) {
         let a = Animator(), x = 2400 / CGFloat(cols) * (CGFloat(i % cols) + 0.5), y: CGFloat = i < cols ? 720 : 190
-        let s = moves ? style("midnight") : Style.builtins[i]; a.bird = s.animal == .bird
+        let s = moves ? style("midnight") : crowd[i]; a.bird = s.animal == .bird
         if moves { a.heading = m[i].3; a.gait = 1.6; a.play(m[i].0); a.seek(m[i].1) } else { a.heading = i % 2 == 0 ? -2.2 : -0.95; a.gait = 1.6; a.play([.idle, .walk, .sit][i % 3]); a.seek(0.3 + Float(i % 4) * 0.1) }
         character(c, a, s, CGPoint(x: x, y: y), moves ? 3 : 3.1); text(c, moves ? m[i].2 : s.name, x, y - 95, 38, .bold)
     }
@@ -143,7 +144,7 @@ for n in 0..<Int(to * fps) {
         for i in 0..<12 {
             let k = ease((t - 27.4 - Double(i) * 0.05) / 0.3); guard k > 0.02 else { continue }
             let spot = shorts ? CGPoint(x: 175 + CGFloat(i % 3) * 290, y: 745 - CGFloat(i / 3) * 240) : CGPoint(x: 135 + CGFloat(i % 4) * 270, y: 620 - CGFloat(i / 4) * 255)
-            character(c, crew[i], Style.builtins[i], spot, (shorts ? 1.85 : 1.75) * k)
+            character(c, crew[i], crowd[i], spot, (shorts ? 1.85 : 1.75) * k)
         }
     } else if t < 33.3 {
         let i = min(shots.count - 1, Int((t - 30) / 0.82)), k = ease((t - 30) / 0.4), g = shots[i]

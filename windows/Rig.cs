@@ -97,7 +97,7 @@ sealed partial class Rig
 
         // Ears
         float e = s.ears, back = pose.earBack;
-        if (s.animal == Animal.bird) BirdHead(e, back);
+        if (s.animal == Animal.bird) BirdHead(e, back, s.accessory == Accessory.santa);
         else foreach (float side in new[] { 1f, -1f })
         {
             if (s.animal == Animal.bunny)
@@ -181,7 +181,7 @@ sealed partial class Rig
         // Face frame, colours and switches for the shader
         var hc = Proj(World(H(1.2f, 0, 0))); var fur = Style.Vec(s.fur); float lum = fur.x * 0.3f + fur.y * 0.59f + fur.z * 0.11f;
         float Line(float x) => lum < 0.25f ? x + (1 - x) * 0.26f : x * 0.72f;
-        o.u.headC = new V4(hc, R); o.u.headF = new V4(ViewDir(F), 0); o.u.headL = new V4(ViewDir(L), 0); o.u.headU = new V4(ViewDir(U), 0);
+        o.u.headC = new V4(hc, R); o.u.headF = new V4(ViewDir(F), s.breed); o.u.headL = new V4(ViewDir(L), 0); o.u.headU = new V4(ViewDir(U), 0);
         o.u.fur = fur; o.u.fur2 = Style.Vec(s.fur2); o.u.eye = Style.Vec(s.eye); o.u.pupil = Style.Vec(s.pupil);
         o.u.outline = Style.Vec(s.outline); o.u.inner = Style.Vec(s.inner); o.u.acc = Style.Vec(s.accessoryColor);
         o.u.line = new V4(Line(fur.x), Line(fur.y), Line(fur.z), 1);

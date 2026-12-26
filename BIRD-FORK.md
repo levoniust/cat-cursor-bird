@@ -1,6 +1,6 @@
-# Fork: the conure
+# Fork: the birds
 
-Fork of [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) by Tim (levoniust/cat-cursor-bird), adding a bird: a pineapple-type green-cheeked conure, matched to photos of a real one.
+Fork of [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) by Tim (levoniust/cat-cursor-bird), adding two birds: a jenday conure (*Aratinga jandaya*), the main one, and a pineapple-type green-cheeked conure, matched to photos of a real one.
 
 ## How the bird is built
 
@@ -8,7 +8,8 @@ The other animals share one four-legged body. The bird has its own, in `windows/
 
 - **Body** (`BirdHead`, `BirdBody`, `BirdTail` / `BirdRig`): hooked beak in two halves that opens, small crest that stands up when it calls, two legs with toes, wings of an arm and five feathers that fold or fan, a long tail.
 - **Moves** (`birdMove`, `birdPlay`): every `Act` and every toy. Two extra pose values, `wing` (0 folded, 1 open) and `flap` (-1 down, 1 up). `Animator.bird` switches them on; whoever draws the character sets it from the style.
-- **Plumage** (`plumage()` in `windows/cat.hlsl` and in `Sources/Renderer.swift`): main colour = back and wings, second colour = yellow chest, "inside of ears" colour = cheeks; the orange of the head is mixed from the second colour.
+- **Plumage** (`plumage()` in `windows/cat.hlsl` and in `Sources/Renderer.swift`, the same text): main colour = back and wings, second colour = chest (jenday: head), "inside of ears" colour = cheeks (jenday: also the belly). Colours and patterns are laid out over the whole bird (hip to neck to head), not bone by bone, and `shade()` blends the parts that are almost equally near. That is what keeps seams away while it moves. Patterns fade out before a joint. Clothes and beak are drawn slightly in front, so feathers do not poke through.
+- **Which bird** (`Style.breed`): 0 or missing = green-cheeked conure, 1 = jenday. Same body and moves, other markings, beak and feet. A third bird needs a number, its colours in `plumage()`, a built-in style and an entry in `Breeds`.
 
 | What you do | What it does |
 |---|---|
@@ -26,12 +27,14 @@ The other animals share one four-legged body. The bird has its own, in `windows/
 
 ## In the editor
 
+"Which bird" switches between the two and brings that bird's colours along. A character turned into a bird starts as the jenday.
+
 Every setting works on the bird. "Ears" is its crest, "Inside of ears" its cheeks and "Tail fluff" how far the tail fans out, and they are labelled so in all five languages. The second colour is always there, because it is the chest. Patterns are drawn on the feathers, never on beak, feet or eyes.
 
 ## Checked on 2026-12-26
 
-- Windows: built on Windows 11, `--logictest` all 102 checks pass, `--sheet` drawn with Direct3D.
-- Mac: not built (needs a Mac). The Swift moves and bones were compiled on Linux and give the same numbers as the C# in 960 frames; the shader text was compared with the HLSL.
-- The other animals: same bones as upstream in 7,680 frames.  The 12 other pets were also drawn with the shader before and after the rework (8 poses each): identical pixels.
+- Windows: built on Windows 11, `--logictest` all 105 checks pass, `--sheet` drawn with Direct3D, the editor test passes with the jenday selected.
+- Mac: not built (needs a Mac). The Swift moves and bones were compiled on Linux and give the same numbers as the C# in 1,920 frames for the two birds; the shader text is generated from the HLSL.
+- The other animals: same bones as upstream in 7,680 frames, and 11 of them drawn in 6 poses each give the same picture as before.
 
 No LICENSE file exists upstream, so this fork has none either.

@@ -134,15 +134,16 @@ sealed partial class Rig
 {
     V3 beakTip => H(18, 0, -12);
 
-    void BirdHead(float e, float back)
+    void BirdHead(float e, float back, bool hat)
     {
         float open = clamp01(pose.mouth);
         // A big hooked upper half, and a small lower one that drops when it calls.
         V3 a = H(12.5f, 0, 1.5f), b = H(19.5f, 0, 0.5f + open * 1.5f), c = H(21.5f, 0, -5.5f + open * 1.5f), d = H(19.5f, 0, -10.5f + open * 2);
         if (open > 0.05f) Add(H(12, 0, -5 - 2 * open), 4.6f * hs, H(18, 0, -5 - 4 * open), 2.4f * hs, Part.tongue, 1, U);
-        Add(H(11, 0, -6.5f - 3 * open), 4.6f * hs, H(15.5f, 0, -9 - 7 * open), 2.6f * hs, Part.beak, 1, U, 0.75f, 0.85f);
-        Add(a, 7.2f * hs, b, 5.4f * hs, Part.beak, 1.5f, U, 0, 0.35f); Add(b, 5.4f * hs, c, 3.4f * hs, Part.beak, 1.5f, U, 0.35f, 0.7f); Add(c, 3.4f * hs, d, 1.2f * hs, Part.beak, 1.5f, U, 0.7f, 1);
+        Add(H(11, 0, -5 - 4.5f * open), (3.2f + 1.4f * open) * hs, H(14.5f + open, 0, -6 - 10 * open), (1.6f + open) * hs, Part.beak, 1, U, 0.75f, 0.85f);
+        Add(a, 6.3f * hs, b, 5.2f * hs, Part.beak, 1.5f, U, 0, 0.35f); Add(b, 5.2f * hs, c, 3.4f * hs, Part.beak, 1.5f, U, 0.35f, 0.7f); Add(c, 3.4f * hs, d, 1.2f * hs, Part.beak, 1.5f, U, 0.7f, 1);
         // Three soft feathers at the back of the crown. They lie flat, and stand up when it calls.
+        if (hat) return;       // under a hat there is no room for them
         float up = clamp(0.12f - back * 5 + (e - 1) * 0.8f, 0, 1);
         for (int i = -1; i <= 1; i++) Add(H(-4, i * 3, 13), 4.5f, H(-12 - (4 - 2 * up) * e, i * 5.5f, 11 + (3 + 15 * up - Math.Abs(i) * 4 * up) * e), 1.8f, Part.ear, 5, F, 0, 1, i);
     }

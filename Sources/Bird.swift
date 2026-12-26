@@ -138,9 +138,10 @@ struct BirdRig {
         // A big hooked upper half, and a small lower one that drops when it calls.
         let a = H(12.5, 0, 1.5), b = H(19.5, 0, 0.5 + open * 1.5), c = H(21.5, 0, -5.5 + open * 1.5), d = H(19.5, 0, -10.5 + open * 2)
         if open > 0.05 { add(H(12, 0, -5 - 2 * open), 4.6 * hs, H(18, 0, -5 - 4 * open), 2.4 * hs, .tongue, 1, U, 0, 1, 0) }
-        add(H(11, 0, -6.5 - 3 * open), 4.6 * hs, H(15.5, 0, -9 - 7 * open), 2.6 * hs, .beak, 1, U, 0.75, 0.85, 0)
-        add(a, 7.2 * hs, b, 5.4 * hs, .beak, 1.5, U, 0, 0.35, 0); add(b, 5.4 * hs, c, 3.4 * hs, .beak, 1.5, U, 0.35, 0.7, 0); add(c, 3.4 * hs, d, 1.2 * hs, .beak, 1.5, U, 0.7, 1, 0)
+        add(H(11, 0, -5 - 4.5 * open), (3.2 + 1.4 * open) * hs, H(14.5 + open, 0, -6 - 10 * open), (1.6 + open) * hs, .beak, 1, U, 0.75, 0.85, 0)
+        add(a, 6.3 * hs, b, 5.2 * hs, .beak, 1.5, U, 0, 0.35, 0); add(b, 5.2 * hs, c, 3.4 * hs, .beak, 1.5, U, 0.35, 0.7, 0); add(c, 3.4 * hs, d, 1.2 * hs, .beak, 1.5, U, 0.7, 1, 0)
         // Three soft feathers at the back of the crown. They lie flat, and stand up when it calls.
+        if s.accessory == .santa { return }     // under a hat there is no room for them
         let up = clamp01(0.12 - pose.earBack * 5 + (e - 1) * 0.8)
         for i in [Float(-1), 0, 1] {
             let back: Float = -12 - (4 - 2 * up) * e, high: Float = 11 + (3 + 15 * up - abs(i) * 4 * up) * e

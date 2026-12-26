@@ -1,12 +1,14 @@
 # Cat Cursor
 
-Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny. Or a bird — a green-cheeked conure.
+Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny. Or a bird — a jenday or a green-cheeked conure.
 
-![The conure standing, walking, flying, pecking, squawking, eating a fry and dizzy on its back. New in this fork](docs/conure.png)
+![The jenday conure standing, flying, squawking, eating a fry, walking away, pecking, dizzy and asleep. New in this fork](docs/jenday.png)
+
+![The green-cheeked conure standing, walking, flying, pecking, squawking, eating a fry and dizzy on its back. New in this fork](docs/conure.png)
 
 ![Characters running and talking](docs/demo.gif)
 
-*This fork adds the conure (see [`BIRD-FORK.md`](BIRD-FORK.md)). The demo and character sheets above are upstream renders, made on a Mac — rebuild to see the bird in them; the promo sources already include it (`promo/main.swift`).*
+*This fork adds two birds (see [`BIRD-FORK.md`](BIRD-FORK.md)). The demo and character sheets above are upstream renders, made on a Mac — rebuild to see the bird in them; the promo sources already include it (`promo/main.swift`).*
 
 **[Download for Mac](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 14 or later, Apple Silicon and Intel
 
@@ -45,11 +47,11 @@ It also has a ball of yarn you can throw around the screen (in the same menu).
 
 Leave the mouse alone for a few seconds and your cat starts to play. Pick its toy in the **Cursor** tab: a ball of yarn, a wind-up mouse, a feather, a plush fish, a surprise, or nothing.
 
-## 13 characters
+## 14 characters
 
 ![The built-in characters](docs/characters.png)
 
-The conure (green back and wings, yellow chest, orange head) is one of the 13 — this sheet predates it; regenerate with `promo poster docs/characters.png` on a Mac to include it.
+Two of the 14 are birds: the jenday conure (yellow head, orange-red belly, green wings with blue tips, black beak) and the green-cheeked conure (green back and wings, yellow chest, orange head). This sheet predates them; regenerate with `promo poster docs/characters.png` on a Mac to include it.
 
 ## 6 superheroes (Mac only for now)
 
