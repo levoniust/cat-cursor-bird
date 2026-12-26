@@ -19,7 +19,7 @@ struct Uniforms
     public V4 p2;       // mouth, spinner (-1 = none), nose, eye size
     public V4 p3;       // shadow alpha, pupil size, animal, unused
 }
-enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue, snack }
+enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue, snack, spike, beard }
 
 sealed class RigFrame
 {
@@ -77,20 +77,23 @@ sealed partial class Rig
 
     RigFrame Run(Style s, EyeMode eyes, float spinner, float time, float shadow)
     {
+        o.u.view.w = time;
+        bool lizard = s.animal == Animal.lizard, snake = s.animal == Animal.snake; var chain = new List<V2>();
         // Torso
         var axis = (pose.chest - pose.hip).Unit;
         var dorsal = (new V3(-axis.z, 0, axis.x) + new V3(0, 0, 0.001f)).Unit;
         float hr = pose.hipR * s.chub, cr = pose.chestR * s.chub;
-        Add(pose.hip, hr, pose.chest, cr, Part.body, 0, dorsal);
+        if (!snake) Add(pose.hip, hr, pose.chest, cr, Part.body, 0, dorsal);
 
         // Head frame
         float cyaw = cos(pose.headYaw), syaw = sin(pose.headYaw), cp = cos(pose.headPitch), sp = sin(pose.headPitch), cr2 = cos(pose.headRoll), sr = sin(pose.headRoll);
         F = new V3(cyaw * cp, syaw * cp, sp); V3 L0 = new V3(-syaw, cyaw, 0), U0 = V3.Cross(F, L0);
         L = L0 * cr2 + U0 * sr; U = U0 * cr2 - L0 * sr; hs = s.head * 1.1f;
         var neckEnd = V3.Mix(pose.chest, pose.head, 0.6f);
-        Add(pose.chest, cr * 0.92f, neckEnd, 13 * hs, Part.neck, 9, dorsal);
+        if (snake) SnakeBody(s, chain); else Add(pose.chest, cr * 0.92f, neckEnd, 13 * hs, Part.neck, 9, dorsal);
         float R = 19 * hs;
-        Add(H(-1.5f, 0, 2), 18 * hs, H(3, 0, -3), 16 * hs, Part.head, 8, U);
+        if (lizard || snake) Add(H(-4, 0, 0.5f), 14.5f * hs, H(4, 0, -2), 14 * hs, Part.head, 8, U);       // flatter than a cat's
+        else Add(H(-1.5f, 0, 2), 18 * hs, H(3, 0, -3), 16 * hs, Part.head, 8, U);
         bool fox = s.animal == Animal.fox;
         if (fox || s.animal == Animal.dog) Add(H(8, 0, -6), 10 * hs, H(fox ? 23 : 19, 0, -7), (fox ? 3.2f : 7) * hs, Part.muzzle, 5, U);
         if (s.animal == Animal.bear) Add(H(8, 0, -6), 9 * hs, H(15, 0, -6), 7 * hs, Part.muzzle, 3, U);
@@ -98,6 +101,7 @@ sealed partial class Rig
         // Ears
         float e = s.ears, back = pose.earBack;
         if (s.animal == Animal.bird) BirdHead(e, back, s.accessory == Accessory.santa);
+        else if (lizard) LizardHead(s); else if (snake) SnakeHead(s);
         else foreach (float side in new[] { 1f, -1f })
         {
             if (s.animal == Animal.bunny)
@@ -123,7 +127,8 @@ sealed partial class Rig
         }
 
         if (s.animal == Animal.bird) BirdBody(s, hr, cr);
-        else
+        else if (lizard) LizardBody(s, hr, cr, dorsal);
+        else if (!snake)
         {
             Leg(pose.chest + new V3(0, 6, -3), pose.fl, true); Leg(pose.chest + new V3(0, -6, -3), pose.fr, true);
             Leg(pose.hip + new V3(-1, 7, -3), pose.hl, false); Leg(pose.hip + new V3(-1, -7, -3), pose.hr, false);
@@ -138,16 +143,17 @@ sealed partial class Rig
             Add(n, 7 * s.tail, n + new V3(-1, 0, 1), 7 * s.tail, s.animal == Animal.bunny ? Part.white : Part.tail, 1);
         }
         else if (s.animal == Animal.bird) BirdTail(s, tail);
+        else if (snake) tail = chain;
         else
         {
-            const int n = 18; float seg = 60 * s.tail * (1 - pose.tuck * 0.55f) / n;
-            float Rad(float t) => 5.2f - 2.2f * t + (s.fluff - 1) * 4.2f * sin(PI * min(1, 0.12f + t * 0.86f)) + (t == 0 ? 0.8f : 0);
+            const int n = 18; float seg = (lizard ? 62 : 60) * s.tail * (1 - pose.tuck * 0.55f) / n;
+            float Rad(float t) => lizard ? 7.6f - 6 * t : 5.2f - 2.2f * t + (s.fluff - 1) * 4.2f * sin(PI * min(1, 0.12f + t * 0.86f)) + (t == 0 ? 0.8f : 0);
             for (int i = 0; i < n; i++)
             {
                 var q = tp + new V3(-cos(el) * cos(sd), cos(el) * sin(sd), sin(el)) * seg;
-                if (!rolling) q.z = max(q.z, 4.5f);
+                if (!rolling) q.z = max(q.z, lizard ? Rad((i + 1f) / n) : 4.5f);
                 float t0 = (float)i / n, t1 = (float)(i + 1) / n;
-                Add(tp, Rad(t0), q, Rad(t1), Part.tail, i == 0 ? 7 : 1.5f, new V3(-1, 0, 0), t0, t1);
+                Add(tp, Rad(t0), q, Rad(t1), Part.tail, i == 0 ? 7 : 1.5f, lizard ? new V3(sin(el), 0, cos(el)) : new V3(-1, 0, 0), t0, t1);
                 tp = q; tail.Add(Flat(q));
                 // Curls more towards the tip, with a slow wave running down it.
                 float w = (float)i / (n - 1), share = 7f / n * (0.55f + 0.9f * w);
@@ -158,8 +164,8 @@ sealed partial class Rig
         // Accessories
         if (s.accessory == Accessory.collar || s.accessory == Accessory.bow)
         {
-            bool bird = s.animal == Animal.bird; V3 n = V3.Mix(pose.chest, pose.head, bird ? 0.28f : 0.42f), f = (pose.head - pose.chest).Unit, fw = (new V3(f.z, 0, -f.x) + new V3(0.001f, 0, 0)).Unit;
-            float r = (bird ? 14.4f : 12.6f) * max(s.chub, hs); var prev = n + fw * (r * 0.9f);
+            bool bird = s.animal == Animal.bird; V3 n = snake ? collar : V3.Mix(pose.chest, pose.head, bird ? 0.28f : lizard ? 0.2f : 0.42f), f = snake ? collarDir : (pose.head - pose.chest).Unit, fw = (new V3(f.z, 0, -f.x) + new V3(0.001f, 0, 0)).Unit;
+            float r = snake ? 8.6f * s.chub + 2 : (bird ? 14.4f : lizard ? 13.4f : 12.6f) * max(s.chub, hs); var prev = n + fw * (r * 0.9f);
             for (int i = 1; i <= 10; i++) { float a = i / 10f * 2 * PI; var q = n + (fw * (cos(a) * 0.9f) + new V3(0, 1, 0) * sin(a)) * r; Add(prev, 2.6f, q, 2.6f, Part.acc, 0); prev = q; }
             var c = n + fw * (r + 2.5f) - f;
             if (s.accessory == Accessory.collar) Add(c - f * 2.5f, 4, c - f * 3, 4, Part.white, 0);
@@ -171,11 +177,11 @@ sealed partial class Rig
         }
         else if (s.accessory == Accessory.santa)
         {
-            float tilt = sin(time * 2) * 2; var prev = H(1, 12.5f, 14.5f);
-            for (int i = 1; i <= 10; i++) { float a = i / 10f * 2 * PI; var q = H(1 + 10 * -sin(a), 12.5f * cos(a), 14.5f); Add(prev, 3.6f, q, 3.6f, Part.white, 0); prev = q; }
-            Add(H(0, 0, 17), 11.5f, H(-5, 4, 33), 5.5f, Part.acc, 0);
-            Add(H(-5, 4, 33), 5.5f, H(-12, 14 + tilt, 34), 2.6f, Part.acc, 1);
-            Add(H(-13, 18 + tilt, 30), 4.8f, H(-13, 18 + tilt, 30.1f), 4.8f, Part.white, 0);
+            float tilt = sin(time * 2) * 2, low = lizard || snake ? -3.5f : 0; var prev = H(1, 12.5f, 14.5f + low);
+            for (int i = 1; i <= 10; i++) { float a = i / 10f * 2 * PI; var q = H(1 + 10 * -sin(a), 12.5f * cos(a), 14.5f + low); Add(prev, 3.6f, q, 3.6f, Part.white, 0); prev = q; }
+            Add(H(0, 0, 17 + low), 11.5f, H(-5, 4, 33 + low), 5.5f, Part.acc, 0);
+            Add(H(-5, 4, 33 + low), 5.5f, H(-12, 14 + tilt, 34 + low), 2.6f, Part.acc, 1);
+            Add(H(-13, 18 + tilt, 30 + low), 4.8f, H(-13, 18 + tilt, 30.1f + low), 4.8f, Part.white, 0);
         }
 
         // Face frame, colours and switches for the shader
@@ -195,6 +201,11 @@ sealed partial class Rig
         {
             float top = pose.mouth > 0.03f ? 34 : 30; o.earTop = new V2(hc.x, max(Flat(H(-4, 8, top)).y, Flat(H(-4, -8, top)).y));
             if (pose.headPitch < -0.3f) o.paw = Flat(beakTip);      // it pecks, so the tap marks belong at the beak
+        }
+        if (lizard || snake)
+        {
+            o.earTop = new V2(hc.x, max(Flat(H(-4, 8, 30)).y, Flat(H(-4, -8, 30)).y));
+            if (pose.headPitch < -0.3f) o.paw = Flat(snout + F * (pose.tongue * 12)); else if (snake) o.paw = Flat(pose.fr);
         }
         o.bones.Add(tail.ToArray());
         o.bones.Add(new[] { Flat(pose.hip), Flat(V3.Mix(pose.hip, pose.chest, 0.5f)), Flat(pose.chest), Flat(neckEnd), Flat(pose.head) });

@@ -4,7 +4,8 @@ using static M;
 /// The bird. It stands on two legs, has wings and a beak, and so it has its own body and its own version of every move. The same as Bird.swift on the Mac.
 sealed partial class Animator
 {
-    public bool bird;       // set by whoever draws it, from the style
+    public Animal kind;              // which animal moves; set by whoever draws it, from the style
+    bool bird => kind == Animal.bird;
 
     /// Parrots copy what they hear: every third call is one of the other pets. null = its own voice.
     public Animal? echo; int calls;
