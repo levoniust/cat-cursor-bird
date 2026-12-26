@@ -61,13 +61,13 @@ static class Native
     [DllImport("user32.dll", SetLastError = true)] public static extern int SendInput(int n, MOUSEINPUT[] i, int size);
     [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(IntPtr m, int type, out uint x, out uint y);
     [DllImport("dwmapi.dll")] public static extern int DwmFlush();
-    [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint message, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
     [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);
 
     public delegate bool EachWindow(IntPtr h, IntPtr data); public delegate bool EachScreen(IntPtr m, IntPtr dc, ref RECT r, IntPtr data);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EachWindow f, IntPtr data);
     [DllImport("user32.dll")] public static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, EachScreen f, IntPtr data);
-    [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, int flags);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);

@@ -34,8 +34,9 @@ static class Stage
             panes.Add(new Pane { r = r, front = h == front, framed = (style & 0xC00000) == 0xC00000, ghost = hidden || (ex & (0x20 | 0x80 | 0x08000000)) != 0 || Shell.Contains(name.ToString()) });       // click-through, tool window, never active
             return true;
         }, IntPtr.Zero);
-        var l = new List<Screen>(); var mine = front == IntPtr.Zero || Native.SHQueryUserNotificationState(out int q) != 0 || q != 3 ? IntPtr.Zero : Native.MonitorFromWindow(front, 2);        // 3: a game that has the screen to itself
-        Native.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr m, IntPtr dc, ref Native.RECT r, IntPtr _) => { l.Add(new Screen { r = r, taken = m == mine || Taken(r, panes) }); return true; }, IntPtr.Zero);
+        // Do not ask SHQueryUserNotificationState here. After that call Windows thinks this thread hangs as soon as the mouse rests, and shows a black box in place of the pet.
+        var l = new List<Screen>();
+        Native.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr m, IntPtr dc, ref Native.RECT r, IntPtr _) => { l.Add(new Screen { r = r, taken = Taken(r, panes) }); return true; }, IntPtr.Zero);
         return l;
     }
 }

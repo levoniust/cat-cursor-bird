@@ -57,6 +57,9 @@ sealed class Overlay
     readonly ConcurrentQueue<Action> todo = new ConcurrentQueue<Action>();
     public Follower follower; public Yarn yarn;
     public volatile bool HasYarn;
+    /// Windows thinks the pet hangs. It then shows a stand-in that cannot be see-through: a black box.
+    public bool Hung => handle != IntPtr.Zero && Native.IsHungAppWindow(handle);
+    IntPtr handle;
     /// Self-test only: replaces the real mouse, and sees every finished frame.
     public Func<List<Stage.Screen>> screens;
     public Func<double, MouseSample?> script; public Func<Hearing> hearing = Reach.Now; public Action<double, Surface, Follower> watch; public Action done;
@@ -83,7 +86,7 @@ sealed class Overlay
         {
             yarn = new Yarn(); follower = new Follower();
             Native.GetCursorPos(out var at); double S = Native.Scale(at), before = 0, slow = 1, raise = 0, fade = 1, scripted = 0;
-            follower.jump(new P2(at.x / S + 60, -at.y / S + 30)); win.Canvas(8, 8).Clear(); win.Present(at.x, at.y, 0); win.Show(true);
+            follower.jump(new P2(at.x / S + 60, -at.y / S + 30)); win.Canvas(8, 8).Clear(); win.Present(at.x, at.y, 0); win.Show(true); handle = win.Handle;
             float? volume = SystemVolume.Read(), said = null; bool busy = false, menu = false, typing = false, away = false, swapped = false, deaf = false, elsewhere = false; uint lastInput = 0; string pointer = "";
             var clock = System.Diagnostics.Stopwatch.StartNew(); var wall = new Wall(); var stage = new List<Stage.Screen>(); double Zoom(Native.RECT r) => Native.Scale(new Native.POINT { x = (r.l + r.r) / 2, y = (r.t + r.b) / 2 });
             while (!stop)
@@ -134,7 +137,7 @@ sealed class Overlay
                 // The arrow becomes the dot. Asked again now and then, because Windows reloads its pointers when the theme changes.
                 string want = script != null || !model.set.hidePointer || away || shut ? "own" : (model.set.showDot && !typing ? "dot" : "none") + S;
                 if (want != pointer || raise > 2) { if (want == "own") SystemPointer.Restore(); else SystemPointer.Replace(want.StartsWith("dot"), S); pointer = want; }
-                if (raise > 2) raise = 0;
+                if (raise > 2) { raise = 0; Native.PostMessage(win.Handle, 0, IntPtr.Zero, IntPtr.Zero); }       // an empty message, so Windows sees that we still read them
 
                 fade += ((typing || away ? 0 : 1) - fade) * (1 - Math.Exp(-10 * dt));
                 double z = S * k * follower.shrink, x0 = follower.pos.x * S - Rig.OriginX * z, y0 = -follower.pos.y * S + Rig.OriginY * z;
