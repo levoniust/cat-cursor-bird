@@ -19,7 +19,7 @@ struct Uniforms
     public V4 p2;       // mouth, spinner (-1 = none), nose, eye size
     public V4 p3;       // shadow alpha, pupil size, animal, unused
 }
-enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak = 13, wing = 14 }
+enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue }
 
 sealed class RigFrame
 {
@@ -30,7 +30,7 @@ sealed class RigFrame
 }
 
 /// Canvas: 240 x 220 units, ground point of the cat at (120, 58), y up.
-sealed class Rig
+sealed partial class Rig
 {
     public const float CanvasW = 240, CanvasH = 220, OriginX = 120, OriginY = 58;
     const float camS = 0.42f, camC = 0.9075f;       // camera looks down about 25 degrees
@@ -72,14 +72,6 @@ sealed class Rig
         Add(paw, 6.2f, foot, 6, Part.paw, 2);
         o.bones.Add(new[] { Flat(root), Flat(knee), Flat(paw), Flat(foot) });
     }
-    void BirdLeg(V3 root, V3 paw)
-    {
-        var knee = V3.Mix(root, paw, 0.55f) + new V3(-2, 0, 0); var foot = paw + new V3(3.5f, 0, 0);
-        Add(root, 3.5f, knee, 3.5f, Part.foreleg, 4, t1: 0.5f);
-        Add(knee, 3.5f, paw, 2.8f, Part.forelow, 2, t0: 0.5f);
-        Add(paw, 2.8f, foot, 2.8f, Part.paw, 2);
-        o.bones.Add(new[] { Flat(root), Flat(knee), Flat(paw), Flat(foot) });
-    }
 
     public static RigFrame Build(Pose pose, Style s, float heading, EyeMode eyes, float spinner, float time, float shadow = 1) => new Rig(pose, heading).Run(s, eyes, spinner, time, shadow);
 
@@ -102,11 +94,11 @@ sealed class Rig
         bool fox = s.animal == Animal.fox;
         if (fox || s.animal == Animal.dog) Add(H(8, 0, -6), 10 * hs, H(fox ? 23 : 19, 0, -7), (fox ? 3.2f : 7) * hs, Part.muzzle, 5, U);
         if (s.animal == Animal.bear) Add(H(8, 0, -6), 9 * hs, H(15, 0, -6), 7 * hs, Part.muzzle, 3, U);
-        if (s.animal == Animal.bird) Add(H(14, 0, -4), 7 * hs, H(27, 0, -3), 2.2f * hs, Part.beak, 2, U);
 
         // Ears
         float e = s.ears, back = pose.earBack;
-        foreach (float side in new[] { 1f, -1f })
+        if (s.animal == Animal.bird) BirdHead(e, back);
+        else foreach (float side in new[] { 1f, -1f })
         {
             if (s.animal == Animal.bunny)
             {
@@ -121,12 +113,6 @@ sealed class Rig
                 Add(H(-2, side * 13, 12), 6, H(-3 - 6 * back, side * 20, 6), 7.5f * e, Part.ear, 3, F, t1: 0.5f, side: side);
                 Add(H(-3 - 6 * back, side * 20, 6), 7.5f * e, H(-2 - 12 * back, side * 21, 6 - 15 * e), 6 * e, Part.ear, 2, F, t0: 0.5f, side: side);
             }
-            else if (s.animal == Animal.bird)
-            {
-                V3 mid = H(-5 - 3 * back, side * 10, 20 * e), tip = H(-8 - 6 * back, side * 12, 30 * e);
-                Add(H(-2, side * 6, 10), 4, mid, 3, Part.ear, 3, F, 0, 0.5f, side);
-                Add(mid, 3, tip, 1.2f, Part.ear, 2, F, 0.5f, 1, side);
-            }
             else
             {   // Two bones, wide in the middle, for a leaf shape instead of a spike.
                 float tall = (24 - 6 * back) * e * (1 - pose.tuck * 0.55f);
@@ -136,19 +122,7 @@ sealed class Rig
             }
         }
 
-        if (s.animal == Animal.bird)
-        {
-            BirdLeg(pose.chest + new V3(0, 6, -3), pose.fl);
-            BirdLeg(pose.chest + new V3(0, -6, -3), pose.fr);
-            foreach (float side in new[] { 1f, -1f })
-            {
-                var wingBase = pose.chest + new V3(-2, side * 8, 3);
-                var mid = pose.chest + new V3(-6 - pose.wing * 3, side * (20 + 14 * pose.wing), 4 + 16 * pose.wing);
-                var tip = pose.chest + new V3(-10 - pose.wing * 5, side * (34 + 20 * pose.wing), 34 * pose.wing);
-                Add(wingBase, 9, mid, 7, Part.wing, 5);
-                Add(mid, 7, tip, 3.5f, Part.wing, 3);
-            }
-        }
+        if (s.animal == Animal.bird) BirdBody(s, hr, cr);
         else
         {
             Leg(pose.chest + new V3(0, 6, -3), pose.fl, true); Leg(pose.chest + new V3(0, -6, -3), pose.fr, true);
@@ -163,15 +137,7 @@ sealed class Rig
             var n = pose.hip + new V3(-hr * 0.95f, 0, 4);
             Add(n, 7 * s.tail, n + new V3(-1, 0, 1), 7 * s.tail, s.animal == Animal.bunny ? Part.white : Part.tail, 1);
         }
-        else if (s.animal == Animal.bird)
-        {
-            for (int i = -2; i <= 2; i++)
-            {
-                var q = pose.hip + new V3(-22 * s.tail, i * 7, 8 + (2 - Math.Abs(i)) * 3 + pose.tailUp * 6);
-                Add(pose.hip + pose.tailBase, 4.5f, q, 2.5f, Part.tail, 2, t0: (float)(i + 2) / 5, t1: (float)(i + 3) / 5);
-                tail.Add(Flat(q));
-            }
-        }
+        else if (s.animal == Animal.bird) BirdTail(s, tail);
         else
         {
             const int n = 18; float seg = 60 * s.tail * (1 - pose.tuck * 0.55f) / n;
@@ -225,6 +191,11 @@ sealed class Rig
         o.u.view.z = o.prims.Count; o.u.view.w = time;
         o.head = new V2(hc.x, hc.y); o.earTop = new V2(hc.x, max(Flat(H(-4, 13, 38)).y, Flat(H(-4, -13, 38)).y));
         o.paw = Flat(V3.Mix(pose.fl, pose.fr, clamp01((pose.fr.x - pose.fl.x) / 12 + 0.5f)) + new V3(5, 0, -4));
+        if (s.animal == Animal.bird)
+        {
+            float top = pose.mouth > 0.03f ? 34 : 30; o.earTop = new V2(hc.x, max(Flat(H(-4, 8, top)).y, Flat(H(-4, -8, top)).y));
+            if (pose.headPitch < -0.3f) o.paw = Flat(beakTip);      // it pecks, so the tap marks belong at the beak
+        }
         o.bones.Add(tail.ToArray());
         o.bones.Add(new[] { Flat(pose.hip), Flat(V3.Mix(pose.hip, pose.chest, 0.5f)), Flat(pose.chest), Flat(neckEnd), Flat(pose.head) });
         o.bones.Add(new[] { Flat(pose.head), Flat(H(-2, 9, 14)), Flat(H(-4, 13, 36)) }); o.bones.Add(new[] { Flat(pose.head), Flat(H(-2, -9, 14)), Flat(H(-4, -13, 36)) });
