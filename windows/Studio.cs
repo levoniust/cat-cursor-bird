@@ -324,7 +324,7 @@ sealed class Studio : Window
         {
             Words(L("edit.name"), x => x.Title, (x, v) => { if (v != x.Title) x.name = v; });
             var note = Note(L("edit.copyNote")); updates.Add(x => note.Visibility = x.IsBuiltin ? Visibility.Visible : Visibility.Collapsed);
-            Pick(L("edit.character"), Skin.AnimalLabels, x => (int)x.animal, (x, i) => { var a = (Animal)i; if (x.word == Skin.Word(x.animal)) x.word = Skin.Word(a); if (a >= Animal.bird) x.nose = false; if (a == Animal.bird) { if (x.animal != a) x.breed = 1; } if (a == Animal.fox) x.fluff = 2.4f; else if (x.animal == Animal.fox) x.fluff = 1; x.animal = a; }, (x, i) => { if (i == (int)Animal.bird && x.animal != Animal.bird) x.breed = 1; x.animal = (Animal)i; if (x.animal == Animal.picture && string.IsNullOrEmpty(x.imageFile) && string.IsNullOrEmpty(x.emoji)) x.emoji = "\U0001F438"; });
+            Pick(L("edit.character"), Skin.AnimalLabels, x => (int)x.animal, (x, i) => { var a = (Animal)i; if (x.word == Skin.Word(x.animal)) x.word = Skin.Word(a); if (a >= Animal.bird) x.nose = false; if (x.animal != a) x.breed = a == Animal.bird || a == Animal.snake ? 1 : 0; if (a == Animal.fox) x.fluff = 2.4f; else if (x.animal == Animal.fox) x.fluff = 1; x.animal = a; }, (x, i) => { if (i != (int)x.animal) x.breed = i == (int)Animal.bird || i == (int)Animal.snake ? 1 : 0; x.animal = (Animal)i; if (x.animal == Animal.picture && string.IsNullOrEmpty(x.imageFile) && string.IsNullOrEmpty(x.emoji)) x.emoji = "\U0001F438"; });
             if (s.animal == Animal.picture)
             {
                 Words(L("edit.emoji"), x => x.emoji, (x, v) => { x.emoji = Last(v); x.imageFile = null; });
@@ -332,6 +332,7 @@ sealed class Studio : Window
                 var b = Pill("edit.ownPicture", ChoosePicture, false); b.HorizontalAlignment = HorizontalAlignment.Left; b.Background = Toy.B("000000", 0.08); side.Children.Add(b); return;
             }
             if (s.animal == Animal.bird) Pick(L("edit.breed"), Skin.Breeds.Select(b => L("style." + b)).ToArray(), x => 1 - x.breed, (x, i) => x.Become(Skin.Breeds[i]));
+            if (s.animal == Animal.snake) Pick(L("edit.whichSnake"), Skin.Snakes.Select(b => L("style." + b)).ToArray(), x => 1 - x.breed, (x, i) => x.Become(Skin.Snakes[i]));
             Pick(L("edit.pattern"), Skin.PatternLabels, x => (int)x.pattern, (x, i) => x.pattern = (Pattern)i);
             Tint(L("edit.mainColour"), x => x.fur, (x, v) => x.fur = v);
             if (s.pattern != Pattern.solid || s.animal == Animal.bear || s.animal >= Animal.bird) Tint(L("edit.secondColour"), x => x.fur2, (x, v) => x.fur2 = v);

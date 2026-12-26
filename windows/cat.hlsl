@@ -105,7 +105,7 @@ float3 plumage(int part, float T, float kind, float3 at0, float3 nrm, float tip)
 
 // The skin of the bearded dragon and the snake. Like the feathers, the markings follow the whole animal: T runs on from one bone to the next.
 float3 scales(int part, float T, float kind, float3 at0, float3 nrm, float dorsal) {
-    float3 back = u.fur.rgb, belly = u.fur2.rgb, mark = u.inner.rgb, c = back; bool snake = u.p3.z > 6.5; int pat = int(u.p1.x); float m = 0, own = pat == 0 || pat == 2 || pat == 4 ? 1.0 : 0.0;
+    float3 back = u.fur.rgb, belly = u.fur2.rgb, mark = u.inner.rgb, c = back; bool snake = u.p3.z > 6.5, cleo = snake && u.headF.w > .5; int pat = int(u.p1.x); float m = 0, own = pat == 0 || pat == 2 || pat == 4 ? 1.0 : 0.0;
     if (part == 15) return float3(.80, .20, .26);
     if (part == 17) return lerp(back, belly, .10 + .50 * T);                             // spines, paler at the tips
     if (part == 18) return lerp(lerp(lerp(back, belly, .35), mark, .42 + .18 * T), mark * .75, smoothstep(.0, .8, kind));   // the beard, dark when it is puffed up
@@ -115,7 +115,11 @@ float3 scales(int part, float T, float kind, float3 at0, float3 nrm, float dorsa
         if (snake) {
             float spear = max(1 - smoothstep(.10, .16, abs(h.y - .10 - .38 * clamp(.80 - f, 0.0, 1.0))), 1 - smoothstep(.10, .16, length(float2(h.y, (f - .62) * .8)))) * smoothstep(.45, .60, uu + .25 * max(-f, 0.0)) * smoothstep(-.75, -.45, f);
             float stripe = (1 - smoothstep(.07, .12, abs(uu - .06 + .30 * (.6 - f)))) * smoothstep(.62, .74, h.y) * (1 - smoothstep(.45, .60, f));
-            c = lerp(c, mark, max(spear, stripe) * .9);
+            if (cleo) {     // red crown, golden nose, white lips, and a broken pale line around the mark on her head
+                float3 gold = lerp(back, float3(1.0, .78, .28), .75); float crown = smoothstep(.02, .30, uu) * (1 - smoothstep(.50, .74, f)), line_ = spear * (1 - spear) * 4;
+                c = lerp(back, mark, .74 * crown); c = lerp(c, gold, smoothstep(.74, .97, f) * .95); c = lerp(c, gold, (1 - smoothstep(.06, .22, abs(uu + .16))) * .45);
+                c = lerp(c, belly, smoothstep(-.24, -.32, uu)); c = lerp(c, lerp(back, belly, .55), line_ * .6 * smoothstep(.25, .45, hash(floor(float2(f, l) * 7 + 20))) * step(.1, uu));
+            } else c = lerp(c, mark, max(spear, stripe) * .9);
         } else {
             float stripe = (1 - smoothstep(.10, .20, abs(uu - .10 + .25 * (.5 - f)))) * smoothstep(.60, .78, h.y) * (1 - smoothstep(.40, .60, f));
             c = lerp(c, lerp(back, mark, .55), stripe); c = lerp(c, lerp(back, belly, .55), (1 - smoothstep(.16, .34, length(h - float3(.55, .30, .78)))) * .7);
@@ -131,7 +135,16 @@ float3 scales(int part, float T, float kind, float3 at0, float3 nrm, float dorsa
     }
     if (snake) {                                                                    // T: 0 behind the head, 1 at the tip of the tail
         float under = smoothstep(-.02, -.22, dorsal), n = T * 10, k = frac(n) - .5, r = length(float2(k / .37, (1 - max(dorsal, 0.0)) / .66)) + (dorsal < 0 ? 1.0 : 0.0), thin = (1 - smoothstep(.93, .97, T)) * (1 - smoothstep(.07, .10, T) * (1 - smoothstep(.17, .20, T)));     // none where the neck turns up
+        if (cleo) {         // red saddles nearly as wide as the gaps are narrow, golden sides, and pale scales where the two meet
+            float round_ = acos(clamp(dorsal, -1.0, 1.0)); float2 g = float2(T * 40, round_ * 2.3 + 6); g.y += .5 * frac(floor(g.x) * .5) * 2; float2 q = floor(g), o = frac(g) - .5; float s = hash(q), gap = smoothstep(.34, .50, max(abs(o.x), abs(o.y)));
+            r = length(float2(k / .47, max(round_ - .12, 0.0) / 1.3)) + (s - .5) * .16; float edge = smoothstep(.86, .96, r) * (1 - smoothstep(1.04, 1.16, r));
+            c = lerp(c, lerp(back, float3(.98, .70, .22), .7), smoothstep(.70, .05, dorsal) * .75);
+            c = lerp(c, mark, (1 - smoothstep(.90, 1.02, r)) * own * thin); c = lerp(c, belly, gap * .16 * (1 - under));
+            c = lerp(c, belly, edge * own * thin * smoothstep(.36, .46, s) * .85); c = lerp(c, belly, step(.95, s) * (1 - smoothstep(.30, .42, length(o))) * .7 * thin);
+            c = lerp(c, lerp(back, belly, .6), smoothstep(.94, 1.0, T));
+        } else {
         c = lerp(c, mark * .55, (1 - smoothstep(1.00, 1.10, r)) * own * thin); c = lerp(c, mark, (1 - smoothstep(.80, .88, r)) * own * thin);      // saddles with a dark edge
+        }
         c = lerp(c, belly, under);
         if (pat == 1) m = bars(n) * (1 - under);
         if (pat == 2) m = max(smoothstep(.42, .30, dorsal), smoothstep(.90, .92, T));

@@ -25,7 +25,7 @@ sealed class Style
     public Accessory accessory = Accessory.none;
     public string accessoryColor = "D8392F";
     public float chub = 1, head = 1, ears = 1, tail = 1, fluff = 1;
-    public int breed = 0;       // which bird: 0 = green-cheeked conure, 1 = jenday conure
+    public int breed = 0;       // which bird: 0 = green-cheeked conure, 1 = jenday conure. Which snake: 0 = corn snake, 1 = Cleo
     public string word = "MEOW!", emoji = "\U0001F438", imageFile = null;
 
     public static string[] AnimalLabels => Enum.GetNames(typeof(Animal)).Select(n => Lang.L("animal." + n)).ToArray();
@@ -47,6 +47,7 @@ sealed class Style
         new Style { id = "jenday", name = "Jenday", animal = Animal.bird, breed = 1, fur = "3E9B3F", fur2 = "FFCE38", eye = "FFFFFF", pupil = "1A1210", pupilSize = 0.68f, inner = "F2662B", accent = "FF8A2A", accessoryColor = "D8392F", tail = 1.12f, word = "SQUAWK!" },
         new Style { id = "conure", name = "Conure", animal = Animal.bird, fur = "62A83A", fur2 = "FFCB3D", eye = "FFFFFF", pupil = "1A1210", pupilSize = 0.66f, inner = "F39A72", accent = "FFB72E", word = "SQUAWK!" },
         new Style { id = "beardie", name = "Beardie", animal = Animal.lizard, fur = "DBA05A", fur2 = "F8E6C4", eye = "F6B64A", pupil = "17100C", pupilSize = 0.66f, inner = "3A2A26", accent = "FFC04D", word = "PUFF!" },
+        new Style { id = "cleo", name = "Cleo", animal = Animal.snake, breed = 1, fur = "EC6F2A", fur2 = "FFF0DE", eye = "E4503A", pupil = "5E0C14", pupilSize = 0.78f, inner = "CB3519", accent = "FF7A3C", word = "HISS!" },
         new Style { id = "cornsnake", name = "Corn Snake", animal = Animal.snake, fur = "EE9440", fur2 = "FFF1DA", eye = "FFD25A", pupil = "17100C", pupilSize = 0.66f, inner = "B5381F", accent = "FF9A3C", word = "HISS!" },
         new Style { id = "santa", name = "Santa Paws", accessory = Accessory.santa },
         new Style { id = "frog", name = "Emoji", animal = Animal.picture, word = "RIBBIT!" },
@@ -61,7 +62,8 @@ sealed class Style
     static readonly Dictionary<string, string> Words = new Dictionary<string, string> { ["MEOW!"] = "meow", ["YIP!"] = "yip", ["SQUEAK!"] = "squeak", ["ROAR!"] = "roar", ["WOOF!"] = "woof", ["SQUAWK!"] = "squawk", ["PUFF!"] = "puff", ["HISS!"] = "hiss", ["HEY!"] = "hey", ["RIBBIT!"] = "ribbit", ["ZAP!"] = "zap", ["FWOOSH!"] = "fwoosh", ["BRRR!"] = "brrr", ["BOOM!"] = "boom", ["POOF!"] = "poof", ["TA-DA!"] = "tada" };
     /// The birds to choose from, and what choosing one does: its markings and its colours.
     public static readonly string[] Breeds = { "jenday", "conure" };
-    public void Become(string bird) { var b = Builtins.First(x => x.id == bird); breed = b.breed; fur = b.fur; fur2 = b.fur2; inner = b.inner; eye = b.eye; pupil = b.pupil; pupilSize = b.pupilSize; }
+    public static readonly string[] Snakes = { "cleo", "cornsnake" };
+    public void Become(string other) { var b = Builtins.First(x => x.id == other); breed = b.breed; fur = b.fur; fur2 = b.fur2; inner = b.inner; eye = b.eye; pupil = b.pupil; pupilSize = b.pupilSize; }
     public bool IsBuiltin => Builtins.Any(b => b.id == id);
     public Style Copy() => (Style)MemberwiseClone();
 
@@ -108,7 +110,7 @@ sealed class Style
         s.accessory = (Accessory)R.Next(4); s.accessoryColor = Hsb(h + 0.35, 0.75, 0.85);
         s.chub = (float)In(0.88, 1.22); s.head = (float)In(0.9, 1.15); s.ears = (float)In(0.8, 1.25); s.tail = (float)In(0.7, 1.2);
         s.fluff = s.animal == Animal.fox ? 2.4f : (float)In(0.9, 1.9);
-        if (s.animal == Animal.bird) s.breed = R.Next(2);
+        if (s.animal == Animal.bird || s.animal == Animal.snake) s.breed = R.Next(2);
         return s;
     }
     static string Hsb(double h, double s, double b)

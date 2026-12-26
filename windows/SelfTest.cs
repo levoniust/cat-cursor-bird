@@ -118,7 +118,7 @@ static class SelfTest
         for (int i = 0; i < 200; i++) { var r = Style.Surprise(); if (Style.FromJson(js.Deserialize<Dictionary<string, object>>(js.Serialize(r.ToJson()))).Key != r.Key) lost++; } Check("styles survive saving", lost == 0, lost);
         var mac = Style.FromJson(js.Deserialize<Dictionary<string, object>>("{\"id\":\"X\",\"name\":\"From a Mac\",\"animal\":\"fox\",\"pattern\":2,\"accessory\":\"bow\",\"fluff\":2.4000000953674316,\"nose\":true,\"emoji\":\"\U0001F438\"}")); Check("opens a style made on a Mac", mac.animal == Animal.fox && mac.pattern == Pattern.tuxedo && mac.accessory == Accessory.bow && mac.nose);
         // These have their own moves: every one must stay on the canvas, fit the shader's 100 bones and never jump.
-        foreach (var mover in new[] { "jenday", "beardie", "cornsnake" }.Select(id => Style.Builtins.First(x => x.id == id))) {
+        foreach (var mover in new[] { "jenday", "beardie", "cornsnake", "cleo" }.Select(id => Style.Builtins.First(x => x.id == id))) {
         float over = 0, leap = 0; int most = 0; string where = ""; foreach (float way in mover.animal == Animal.bird ? new[] { -2.3f } : new[] { 0, 0.8f, 1.57f, -2.3f }) foreach (Act act in Enum.GetValues(typeof(Act))) foreach (var toy in act == Act.play ? Toys.Real : new[] { Plaything.yarn })
         {
             var a = new Animator { kind = mover.animal, heading = way, toys = toy, gait = act == Act.run ? 2.6f : 1.6f }; float upTo = over; for (int i = 0; i < 60; i++) a.step(1 / 60f); a.play(act); var before = a.pose.head;
@@ -133,7 +133,7 @@ static class SelfTest
         Check(mover.id + ": the moves fit and flow", over <= 0 && most <= 100 && leap < 14, over + " " + most + " " + leap + " " + where); }
         {   // The lists for the shader: the bone on top of any point must be in the list of its square, and everything drawn must lie inside the box.
             int gone = 0, looked = 0, longest = 0; var cells = new Cells();
-            foreach (var look in new[] { "midnight", "fox", "santa", "jenday", "beardie", "cornsnake" }.Select(id => Style.Builtins.First(x => x.id == id))) foreach (Act act in Enum.GetValues(typeof(Act)))
+            foreach (var look in new[] { "midnight", "fox", "santa", "jenday", "beardie", "cornsnake", "cleo" }.Select(id => Style.Builtins.First(x => x.id == id))) foreach (Act act in Enum.GetValues(typeof(Act)))
             {
                 var a = new Animator { kind = look.animal, heading = (int)act * 0.7f }; a.play(act); for (int i = 0; i < 40; i++) a.step(1 / 60f);
                 var l = Rig.Build(a.pose, look, a.heading + a.spin, a.eyes, -1, a.time).prims; cells.Fill(l, l.Count, 3.4f, 0.5f); int side = cells.data[4]; float w = (cells.right - cells.left) / side, h = (cells.top - cells.bottom) / side;
@@ -211,6 +211,7 @@ static class SelfTest
         {   // Two birds: the jenday comes first, and one can be turned into the other.
             var birds = Style.Builtins.Where(x => x.animal == Animal.bird).ToList(); var other = birds[1].Copy(); other.Become("jenday"); var old = new Dictionary<string, object> { ["animal"] = "bird" };
             Check("the jenday is the first bird", string.Join(" ", birds.Select(x => x.id)) == "jenday conure" && string.Join(" ", Style.Breeds) == "jenday conure" && birds[0].breed == 1 && birds[1].breed == 0);
+            { var c = Style.Builtins.First(x => x.id == "cornsnake").Copy(); c.Become("cleo"); Check("Cleo is the first snake, and a corn snake can become her", Style.Snakes[0] == "cleo" && Style.Builtins.First(x => x.animal == Animal.snake).id == "cleo" && c.breed == 1 && c.fur == Style.Builtins.First(x => x.id == "cleo").fur && Style.Snakes.All(n => Style.Builtins.Any(x => x.id == n && x.animal == Animal.snake))); }
             Check("a bird can become the other", other.breed == 1 && other.fur == birds[0].fur && other.inner == birds[0].inner && Style.FromJson(other.ToJson()).breed == 1 && Style.FromJson(old).breed == 0);
             var hat = birds[0].Copy(); hat.accessory = Accessory.santa; int Crest(Style s) => Rig.Build(new Animator { kind = Animal.bird }.pose, s, -2.3f, EyeMode.open, -1, 0).prims.Count(q => (int)q.info.x == (int)Part.ear); Check("no crest under a hat", Crest(birds[0]) == 3 && Crest(hat) == 0);
         }
