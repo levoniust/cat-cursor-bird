@@ -117,7 +117,7 @@ struct Studio: View {
                             Button(L("stage.bones")) { stage.bones.toggle() }.buttonStyle(Pill(look: model.look, on: stage.bones)).disabled(model.current.animal == .picture)
                         }
                     }
-                    Flow { ForEach(Act.allCases) { a in Button(a.label) { stage.toys = model.toy; stage.play(a); model.sound(a) }.buttonStyle(Pill(look: model.look, on: stage.act == a)) } }
+                    Flow { ForEach(Act.allCases) { a in Button(a.label) { stage.toys = model.toy; stage.play(a); model.sound(a, stage.anim.echo) }.buttonStyle(Pill(look: model.look, on: stage.act == a)) } }
                 }.frame(maxWidth: .infinity)
 
                 Settings(model: model, tab: $tab).frame(width: 330)
@@ -240,16 +240,16 @@ struct StyleEditor: View {
                 } else {
                     tiles(L("edit.pattern"), Pattern.allCases, s.pattern, \.label, { $0.pattern = $1 }) { $0.pattern = $1 }
                     color(L("edit.mainColour"), \.fur)
-                    if s.pattern != .solid || s.animal == .bear { color(L("edit.secondColour"), \.fur2) }
-                    color(L("edit.insideEars"), \.inner)
+                    if s.pattern != .solid || s.animal == .bear || s.animal == .bird { color(L("edit.secondColour"), \.fur2) }
+                    color(L(s.animal == .bird ? "edit.cheeks" : "edit.insideEars"), \.inner)
                 }
             case 1:
                 slider(L("edit.eyeSize"), .eyeSize, \.eyeSize, 0.6...1.4); slider(L("edit.pupilSize"), .pupilSize, \.pupilSize, 0.3...0.95)
                 color(L("edit.eyes"), \.eye); color(L("edit.pupils"), \.pupil)
                 if s.animal == .cat || s.animal == .bunny || s.animal == .bear { Toggle(isOn: bind(\.nose)) { Text(L("edit.nose")).font(.system(size: 12.5, weight: .semibold)) }.toggleStyle(PlayToggle(look: model.look, style: s)) }
             case 2:
-                slider(L("edit.body"), .body, \.chub, 0.8...1.35); slider(L("edit.head"), .head, \.head, 0.8...1.25); slider(L("edit.ears"), .ears, \.ears, 0.5...1.5); slider(L("edit.tail"), .tail, \.tail, 0.4...1.3)
-                if s.animal != .bunny && s.animal != .bear { slider(L("edit.fluff"), .fluff, \.fluff, 0.8...3) }
+                slider(L("edit.body"), .body, \.chub, 0.8...1.35); slider(L("edit.head"), .head, \.head, 0.8...1.25); slider(L(s.animal == .bird ? "edit.crest" : "edit.ears"), .ears, \.ears, 0.5...1.5); slider(L("edit.tail"), .tail, \.tail, 0.4...1.3)
+                if s.animal != .bunny && s.animal != .bear { slider(L(s.animal == .bird ? "edit.tailFan" : "edit.fluff"), .fluff, \.fluff, 0.8...3) }
             case 3:
                 tiles(L("edit.wearing"), Accessory.allCases, s.accessory, \.label, { $0.accessory = $1 }) { $0.accessory = $1 }
                 if s.accessory != .none || s.pattern.rawValue >= 6 { color(L("edit.itsColour"), \.accessoryColor) }

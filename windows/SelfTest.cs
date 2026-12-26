@@ -84,6 +84,16 @@ static class SelfTest
             }
         }
         Check("the bird's moves fit and flow", over <= 0 && most <= 100 && leap < 14, over + " " + most + " " + leap);
+        {   // Every setting in the editor must do something to the bird, and it copies the other pets now and then.
+            var plain = Style.Builtins.First(x => x.animal == Animal.bird); var a = new Animator { bird = true }; a.play(Act.meow); a.seek(0.4f);
+            string Shape(Style look) => string.Join(" ", Rig.Build(a.pose, look, -2.3f, a.eyes, -1, a.time).prims.SelectMany(q => new[] { q.a.x, q.a.y, q.a.w, q.b.x, q.b.y, q.b.w }).Select(x => x.ToString("F2")));
+            var idle = new List<string>(); foreach (var field in new[] { "chub", "head", "ears", "tail", "fluff" }) { var one = plain.Copy(); typeof(Style).GetField(field).SetValue(one, 1.3f); if (Shape(one) == Shape(plain)) idle.Add(field); }
+            Check("every shape setting changes the bird", idle.Count == 0, string.Join(" ", idle));
+            var b = new Animator { bird = true }; var said = new List<string>(); for (int i = 0; i < 9; i++) { b.play(Act.meow, true); for (int k = 0; k < 90; k++) b.step(1 / 60f); said.Add(plain.Voice(b.echo).ToString()); b.play(Act.idle); }
+            Check("the bird copies the others", string.Join(" ", said) == "bird bird cat bird bird dog bird bird fox", string.Join(" ", said));
+            var named = plain.Copy(); named.word = "HELLO"; Check("a bird with its own word keeps it", named.Call(Animal.cat) == "HELLO" && named.Voice(Animal.cat) == Animal.bird && Style.Builtins[0].Voice(Animal.dog) == Animal.cat);
+            b.play(Act.sit); for (int k = 0; k < 300; k++) b.step(1 / 60f); float fry = b.pose.snack; b.play(Act.walk); for (int k = 0; k < 40; k++) b.step(1 / 60f); Check("the bird eats a fry, and drops it to leave", fry > 0.4f && b.pose.snack < 0.05f, fry + " " + b.pose.snack);
+        }
         var conure = Style.Builtins.FirstOrDefault(x => x.id == "conure"); Check("conure is a bird that squawks", conure != null && conure.animal == Animal.bird && conure.word == "SQUAWK!" && Style.Word(Animal.bird) == "SQUAWK!");
         var a1 = new Model(); a1.set.sounds = false; a1.set.soundVolume = 0.3; a1.Select("marmalade"); a1.Edit(x => x.fur = "3366FF"); a1.Edit(x => x.name = "Blue"); Check("editing a built-in makes one copy", a1.custom.Count == 1 && a1.Current.name == "Blue" && Style.Builtins[1].fur == "F08C2E");
         a1.Save(); var b1 = new Model(); Check("settings and styles survive a restart", b1.custom.Count == 1 && b1.Current.Key == a1.Current.Key && !b1.set.sounds && b1.set.soundVolume == 0.3); b1.Remove(b1.Current); Check("delete falls back to Midnight", b1.custom.Count == 0 && b1.Current.id == "midnight"); b1.Save();

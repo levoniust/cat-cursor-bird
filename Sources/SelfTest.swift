@@ -134,6 +134,19 @@ enum SelfTest {
             }
         } }
         check("the bird's moves fit and flow", far <= 0 && most <= 100 && leap < 14, "\(far) \(most) \(leap)")
+        do {    // Every setting in the editor must do something to the bird, and it copies the other pets now and then.
+            let a = Animator(); a.bird = true; a.play(.meow); a.seek(0.4)
+            func shape(_ s: Style) -> [Float] { buildRig(a.pose, style: s, heading: -2.3, eyes: a.eyes, spinner: -1, time: a.time).prims.flatMap { [$0.a.x, $0.a.y, $0.a.w, $0.b.x, $0.b.y, $0.b.w] } }
+            let sets: [(String, WritableKeyPath<Style, Float>)] = [("chub", \.chub), ("head", \.head), ("ears", \.ears), ("tail", \.tail), ("fluff", \.fluff)]
+            let idle = sets.filter { var s = parrot; s[keyPath: $0.1] = 1.3; return shape(s) == shape(parrot) }.map { $0.0 }
+            check("every shape setting changes the bird", idle.isEmpty, idle.joined(separator: " "))
+            let b = Animator(); b.bird = true; var said: [String] = []
+            for _ in 0..<9 { b.play(.meow, restart: true); for _ in 0..<90 { b.step(1 / 60) }; said.append(parrot.voice(b.echo).rawValue); b.play(.idle) }
+            check("the bird copies the others", said.joined(separator: " ") == "bird bird cat bird bird dog bird bird fox", said.joined(separator: " "))
+            var own = parrot; own.word = "HELLO"; check("a bird with its own word keeps it", own.call(.cat) == "HELLO" && own.voice(.cat) == .bird && Style.builtins[0].voice(.dog) == .cat)
+            b.play(.sit); for _ in 0..<300 { b.step(1 / 60) }; let fry = b.pose.snack; b.play(.walk); for _ in 0..<40 { b.step(1 / 60) }
+            check("the bird eats a fry, and drops it to leave", fry > 0.4 && b.pose.snack < 0.05, "\(fry) \(b.pose.snack)")
+        }
         check("conure is a bird that squawks", conure?.animal == .bird && conure?.word == "SQUAWK!" && Animal.bird.word == "SQUAWK!")
         let old = #"{"pattern":1,"name":"Old","accent":"E5B437","accessory":"collar","fluff":1,"outline":"FAFAF7","ears":1,"word":"MEOW!","head":1,"emoji":"🐸","pupil":"15181C","eye":"F2D24B","accessoryColor":"D8392F","animal":"cat","eyeSize":1,"outlineWidth":1,"fur2":"59626F","pupilSize":0.8,"inner":"C8A3A6","nose":true,"chub":1,"tail":1,"id":"OLD","fur":"8E97A3"}"#
         check("styles saved before heroes still open", (try? JSONDecoder().decode(Style.self, from: Data(old.utf8)))?.power == Power.none)

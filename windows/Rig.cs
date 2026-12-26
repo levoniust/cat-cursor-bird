@@ -19,7 +19,7 @@ struct Uniforms
     public V4 p2;       // mouth, spinner (-1 = none), nose, eye size
     public V4 p3;       // shadow alpha, pupil size, animal, unused
 }
-enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue }
+enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue, snack }
 
 sealed class RigFrame
 {
@@ -158,8 +158,8 @@ sealed partial class Rig
         // Accessories
         if (s.accessory == Accessory.collar || s.accessory == Accessory.bow)
         {
-            V3 n = V3.Mix(pose.chest, pose.head, 0.42f), f = (pose.head - pose.chest).Unit, fw = (new V3(f.z, 0, -f.x) + new V3(0.001f, 0, 0)).Unit;
-            float r = 12.6f * max(s.chub, hs); var prev = n + fw * (r * 0.9f);
+            bool bird = s.animal == Animal.bird; V3 n = V3.Mix(pose.chest, pose.head, bird ? 0.28f : 0.42f), f = (pose.head - pose.chest).Unit, fw = (new V3(f.z, 0, -f.x) + new V3(0.001f, 0, 0)).Unit;
+            float r = (bird ? 14.4f : 12.6f) * max(s.chub, hs); var prev = n + fw * (r * 0.9f);
             for (int i = 1; i <= 10; i++) { float a = i / 10f * 2 * PI; var q = n + (fw * (cos(a) * 0.9f) + new V3(0, 1, 0) * sin(a)) * r; Add(prev, 2.6f, q, 2.6f, Part.acc, 0); prev = q; }
             var c = n + fw * (r + 2.5f) - f;
             if (s.accessory == Accessory.collar) Add(c - f * 2.5f, 4, c - f * 3, 4, Part.white, 0);

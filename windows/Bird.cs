@@ -6,6 +6,11 @@ sealed partial class Animator
 {
     public bool bird;       // set by whoever draws it, from the style
 
+    /// Parrots copy what they hear: every third call is one of the other pets. null = its own voice.
+    public Animal? echo; int calls;
+    static readonly Animal[] Heard = { Animal.cat, Animal.dog, Animal.fox, Animal.bunny, Animal.bear };
+    void Listen() { calls++; echo = bird && calls % 3 == 0 ? Heard[(calls / 3 - 1) % Heard.Length] : (Animal?)null; }
+
     void perch(ref Pose p) {
         float b = sin(time * 2.1f);
         p.hip = new V3(-7, 0, 18); p.chest = new V3(1, 0, 32 + b * 0.4f); p.head = new V3(6, 0, 55 + b * 0.7f); p.hipR = 16 + b * 0.2f; p.chestR = 15.2f;
@@ -45,6 +50,11 @@ sealed partial class Animator
             p.head.x += 2 + sin(w * 2 + 0.4f) * 3.2f; p.head.z += cos(w * 2) * 1.4f; p.tailSide = sin(w) * 0.26f; p.tailUp = -0.28f + sin(w * 2) * 0.06f; p.squash = sin(w * 2 + 0.5f) * 0.02f;
         break; case Act.run: fly(ref p, w * 2);
         break; case Act.sit: perch(ref p); p.headRoll = look * 0.4f; p.head.y = -look * 2.5f;
+            float u = t % 11;
+            if (u > 2.2f && u < 7.8f) {     // a fry, held in one foot and nibbled from the top
+                float k = (u - 2.2f) / 5.6f, bite = sin(t * 13);
+                p.snack = 1 - 0.72f * k; p.fl = new V3(26, 3, 18 + 15 * k); p.head = new V3(12, 1, 54 + bite * 0.7f); p.chest.x += 3; p.headPitch = -0.16f + bite * 0.07f; p.headRoll = -0.1f; p.mouth = 0.22f + 0.2f * bite; p.hip.y = -1.5f; p.chest.y = -1;
+            }
         break; case Act.loading:    // "hm?" one way, "hm?" the other
             perch(ref p); float tip = sin(time * 2.6f); tip = clamp(tip * 1.8f, -1, 1); p.headRoll = tip * 0.46f; p.head.y = -tip * 3.5f; p.head.z += 1.5f - abs(tip) * 1.5f;
         break; case Act.sleep: if (t < 0.45f) perch(ref p); else ball(ref p);
@@ -133,14 +143,14 @@ sealed partial class Rig
         Add(H(11, 0, -6.5f - 3 * open), 4.6f * hs, H(15.5f, 0, -9 - 7 * open), 2.6f * hs, Part.beak, 1, U, 0.75f, 0.85f);
         Add(a, 7.2f * hs, b, 5.4f * hs, Part.beak, 1.5f, U, 0, 0.35f); Add(b, 5.4f * hs, c, 3.4f * hs, Part.beak, 1.5f, U, 0.35f, 0.7f); Add(c, 3.4f * hs, d, 1.2f * hs, Part.beak, 1.5f, U, 0.7f, 1);
         // Three soft feathers at the back of the crown. They lie flat, and stand up when it calls.
-        float up = clamp(0.12f - back * 5, 0, 1);
+        float up = clamp(0.12f - back * 5 + (e - 1) * 0.8f, 0, 1);
         for (int i = -1; i <= 1; i++) Add(H(-4, i * 3, 13), 4.5f, H(-12 - (4 - 2 * up) * e, i * 5.5f, 11 + (3 + 15 * up - Math.Abs(i) * 4 * up) * e), 1.8f, Part.ear, 5, F, 0, 1, i);
     }
 
-    void BirdLeg(V3 root, V3 foot, float side)
+    void BirdLeg(V3 root, V3 foot, float side, float slim)
     {
         var ankle = foot + new V3(-1.5f, 0, 3.5f); var knee = V3.Mix(root, ankle, 0.5f) + new V3(1.5f, side * 0.8f, 0);
-        Add(root, 7.5f, knee, 5, Part.foreleg, 4, t1: 0.5f); Add(knee, 3.4f, ankle, 2.7f, Part.forelow, 1, t0: 0.5f);
+        Add(root, 7.5f * slim, knee, 5, Part.foreleg, 4, t1: 0.5f); Add(knee, 3.4f, ankle, 2.7f, Part.forelow, 1, t0: 0.5f);
         foreach (float y in new[] { 1f, -1f }) Add(ankle, 2.7f, foot + new V3(6.5f, y * 3.4f, 0), 2.5f, Part.paw, 1);
         Add(ankle, 2.6f, foot + new V3(-5.5f, side * 1.5f, 0), 2.2f, Part.paw, 1);
         o.bones.Add(new[] { Flat(root), Flat(knee), Flat(ankle), Flat(foot + new V3(6.5f, 0, 0)) });
@@ -148,7 +158,9 @@ sealed partial class Rig
 
     void BirdBody(Style s, float hr, float cr)
     {
-        BirdLeg(V3.Mix(pose.hip, pose.chest, 0.35f) + new V3(1, 6.5f, -5), pose.fl, 1); BirdLeg(V3.Mix(pose.hip, pose.chest, 0.35f) + new V3(1, -6.5f, -5), pose.fr, -1);
+        float slim = min(1, s.chub); var hips = V3.Mix(pose.hip, pose.chest, 0.35f);
+        BirdLeg(hips + new V3(1, 6.5f * slim, -5), pose.fl, 1, slim); BirdLeg(hips + new V3(1, -6.5f * slim, -5), pose.fr, -1, slim);
+        if (pose.snack > 0.05f) { var hold = pose.fl + new V3(4.5f, -1, 0); Add(hold + new V3(1, 0, -8), 3, hold + new V3(0, 0, -4 + 22 * pose.snack), 3, Part.snack, 0); }
 
         // Wings: an arm with five feathers. Folded they lie along the side, open they fan out and beat.
         float w = smooth(pose.wing), lag = pose.flap * 1.05f + 0.12f; var axis = (pose.hip - pose.chest).Unit; var back = new V3(axis.z, 0, -axis.x); if (back.z < 0) back = back * -1;
@@ -173,13 +185,13 @@ sealed partial class Rig
     /// Long narrow feathers that spread a little when the wings open.
     void BirdTail(Style s, System.Collections.Generic.List<V2> bones)
     {
-        var b = pose.hip + pose.tailBase; float len = 40 * s.tail * (1 - pose.tuck * 0.6f), fan = 0.07f + 0.13f * smooth(pose.wing) + 0.03f * (s.fluff - 1);
+        var b = pose.hip + pose.tailBase; float len = 40 * s.tail * (1 - pose.tuck * 0.6f), fan = 0.07f + 0.13f * smooth(pose.wing) + 0.11f * (s.fluff - 1), full = 1.2f * (s.fluff - 1);
         for (int i = 4; i >= 0; i--)
         {
             int n = (i + 1) / 2; float y = i == 0 ? 0 : i % 2 == 1 ? 1 : -1, sd = pose.tailSide + y * n * fan, el = pose.tailUp - n * 0.03f, r = len * (1 - 0.17f * n);
             var tip = b + new V3(-cos(el) * cos(sd), cos(el) * sin(sd), sin(el)) * r + new V3(0, y * n * 1.5f, 0); if (!rolling) tip.z = max(tip.z, 3.5f);
             var mid = V3.Mix(b, tip, 0.55f);
-            Add(b, 6, mid, 4.6f, Part.tail, i == 0 ? 6 : 2, new V3(0.3f, 0, 1), 0, 0.55f, 1 + n); Add(mid, 4.6f, tip, 2.4f, Part.tail, 1.5f, new V3(0.3f, 0, 1), 0.55f, 1, 1 + n);
+            Add(b, 6, mid, 4.6f + full, Part.tail, i == 0 ? 6 : 2, new V3(0.3f, 0, 1), 0, 0.55f, 1 + n); Add(mid, 4.6f + full, tip, 2.4f + full * 0.7f, Part.tail, 1.5f, new V3(0.3f, 0, 1), 0.55f, 1, 1 + n);
             if (i == 0) { bones.Add(Flat(mid)); bones.Add(Flat(tip)); }
         }
     }

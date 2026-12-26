@@ -50,6 +50,10 @@ sealed class Style
     /// What people read. A style is saved with its English words, and words somebody typed are never translated.
     public string Title { get { var b = Builtins.FirstOrDefault(x => x.id == id); return b != null && b.name == name ? Lang.L("style." + id) : name; } }
     public string Says => Words.TryGetValue(word ?? "", out var k) ? Lang.L("word." + k) : word;
+    /// A parrot that still has its own word sometimes says another pet's, in that pet's voice.
+    public string Call(Animal? echo) => Copies(echo) ? Lang.L("word." + Words[Word(echo.Value)]) : Says;
+    public Animal Voice(Animal? echo) => Copies(echo) ? echo.Value : animal;
+    bool Copies(Animal? echo) => echo != null && animal == Animal.bird && word == Word(Animal.bird);
     static readonly Dictionary<string, string> Words = new Dictionary<string, string> { ["MEOW!"] = "meow", ["YIP!"] = "yip", ["SQUEAK!"] = "squeak", ["ROAR!"] = "roar", ["WOOF!"] = "woof", ["SQUAWK!"] = "squawk", ["HEY!"] = "hey", ["RIBBIT!"] = "ribbit", ["ZAP!"] = "zap", ["FWOOSH!"] = "fwoosh", ["BRRR!"] = "brrr", ["BOOM!"] = "boom", ["POOF!"] = "poof", ["TA-DA!"] = "tada" };
     public bool IsBuiltin => Builtins.Any(b => b.id == id);
     public Style Copy() => (Style)MemberwiseClone();

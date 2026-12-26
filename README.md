@@ -2,7 +2,7 @@
 
 Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny. Or a bird — a green-cheeked conure.
 
-![The conure standing, walking, flying, pecking, squawking and dizzy on its back. New in this fork](docs/conure.png)
+![The conure standing, walking, flying, pecking, squawking, eating a fry and dizzy on its back. New in this fork](docs/conure.png)
 
 ![Characters running and talking](docs/demo.gif)
 

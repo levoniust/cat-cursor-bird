@@ -22,7 +22,7 @@ struct Uniforms {
     var p2 = SIMD4<Float>()         // mouth, spinner (-1 = none), nose, eye size
     var p3 = SIMD4<Float>()         // shadow alpha, pupil size, animal, unused
 }
-enum Part: Float { case body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue }
+enum Part: Float { case body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue, snack }
 
 struct RigFrame {
     var prims: [Prim] = []
@@ -157,8 +157,8 @@ func buildRig(_ pose: Pose, style s: Style, heading: Float, eyes: EyeMode, spinn
     switch s.accessory {
     case .none: break
     case .collar, .bow:
-        let n = simd_mix(pose.chest, pose.head, V3(repeating: 0.42)), f = simd_normalize(pose.head - pose.chest)
-        let fw = simd_normalize(V3(f.z, 0, -f.x) + V3(0.001, 0, 0)), r = 12.6 * max(s.chub, hs)
+        let bird = s.animal == .bird, n = simd_mix(pose.chest, pose.head, V3(repeating: bird ? 0.28 : 0.42)), f = simd_normalize(pose.head - pose.chest)
+        let fw = simd_normalize(V3(f.z, 0, -f.x) + V3(0.001, 0, 0)), r: Float = (bird ? 14.4 : 12.6) * max(s.chub, hs)
         var prev = n + fw * r * 0.9
         for i in 1...10 {
             let a = Float(i) / 10 * 2 * .pi, q = n + (fw * cos(a) * 0.9 + V3(0, 1, 0) * sin(a)) * r

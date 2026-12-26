@@ -17,11 +17,20 @@ The other animals share one four-legged body. The bird has its own, in `windows/
 | drag, scroll | pulls with its beak, tumbles |
 | volume | squawks with its wings up |
 | shake gently / hard | dances / spins and lands on its back |
-| nothing | perches, stretches its wings, plays, sleeps in a ball |
+| nothing | perches, eats a fry from its foot, stretches its wings, plays, sleeps in a ball |
+
+## Only the bird
+
+- **It copies the others.** Every third call is another pet's word in that pet's voice: cat, dog, fox, bunny, bear, then round again (`Animator.echo`). Give it a word of its own in the editor and it keeps to that.
+- **It eats a fry.** After two seconds of sitting it holds one in its foot and nibbles it down (`Pose.snack`).
+
+## In the editor
+
+Every setting works on the bird. "Ears" is its crest, "Inside of ears" its cheeks and "Tail fluff" how far the tail fans out, and they are labelled so in all five languages. The second colour is always there, because it is the chest. Patterns are drawn on the feathers, never on beak, feet or eyes.
 
 ## Checked on 2026-12-26
 
-- Windows: built on Windows 11, `--logictest` all 98 checks pass, `--sheet` drawn with Direct3D.
+- Windows: built on Windows 11, `--logictest` all 102 checks pass, `--sheet` drawn with Direct3D.
 - Mac: not built (needs a Mac). The Swift moves and bones were compiled on Linux and give the same numbers as the C# in 960 frames; the shader text was compared with the HLSL.
 - The other animals: same bones as upstream in 7,680 frames.  The 12 other pets were also drawn with the shader before and after the rework (8 poses each): identical pixels.
 

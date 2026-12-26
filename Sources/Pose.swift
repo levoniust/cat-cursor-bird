@@ -42,21 +42,21 @@ struct Pose {
     var rollX: Float = 0, rollY: Float = 0, lift: Float = 0, hipR: Float = 14.5
     var chestR: Float = 13.5, eyeOpen: Float = 1, mouth: Float = 0, tuck: Float = 0
     var squash: Float = 0, tailWave: Float = 0.1      // squash > 0 is tall and thin, < 0 is short and wide
-    var wing: Float = 0, flap: Float = 0                // wing: 0 folded, 1 open; flap: -1 down, 1 up. Only the bird uses them
+    var wing: Float = 0, flap: Float = 0, snack: Float = 0      // wing: 0 folded, 1 open; flap: -1 down, 1 up; snack: how much is left of the fry in its foot. Only the bird uses them
 
     /// How fast each joint follows its target, and how much it swings past (1 = not at all). Loose parts swing most.
     static let speed: Pose = {
         var p = Pose(); let feet = V3(repeating: 1.5), one = V3(repeating: 1)
         p.hip = one; p.chest = one; p.head = one * 0.82; p.fl = feet; p.fr = feet; p.hl = feet; p.hr = feet; p.tailBase = one
         p.headYaw = 0.8; p.headPitch = 0.8; p.headRoll = 0.7; p.earBack = 0.95; p.tailUp = 0.55; p.tailCurl = 0.42; p.tailSide = 0.5; p.tailSideCurl = 0.4
-        p.rollX = 0.8; p.rollY = 0.8; p.lift = 1; p.hipR = 1; p.chestR = 1; p.eyeOpen = 2; p.mouth = 1.4; p.tuck = 1.2; p.squash = 0.9; p.tailWave = 0.6; p.wing = 1; p.flap = 2.6
+        p.rollX = 0.8; p.rollY = 0.8; p.lift = 1; p.hipR = 1; p.chestR = 1; p.eyeOpen = 2; p.mouth = 1.4; p.tuck = 1.2; p.squash = 0.9; p.tailWave = 0.6; p.wing = 1; p.flap = 2.6; p.snack = 1.4
         return p
     }()
     static let calm: Pose = {
         var p = Pose(); let feet = V3(repeating: 1), body = V3(repeating: 0.68)
         p.hip = body; p.chest = body; p.head = V3(repeating: 0.55); p.fl = feet; p.fr = feet; p.hl = feet; p.hr = feet; p.tailBase = V3(repeating: 1)
         p.headYaw = 0.6; p.headPitch = 0.5; p.headRoll = 0.5; p.earBack = 0.35; p.tailUp = 0.75; p.tailCurl = 0.7; p.tailSide = 0.5; p.tailSideCurl = 0.55
-        p.rollX = 0.8; p.rollY = 1; p.lift = 0.8; p.hipR = 0.6; p.chestR = 0.6; p.eyeOpen = 1; p.mouth = 0.7; p.tuck = 1; p.squash = 0.34; p.tailWave = 1; p.wing = 0.75; p.flap = 0.8
+        p.rollX = 0.8; p.rollY = 1; p.lift = 0.8; p.hipR = 0.6; p.chestR = 0.6; p.eyeOpen = 1; p.mouth = 0.7; p.tuck = 1; p.squash = 0.34; p.tailWave = 1; p.wing = 0.75; p.flap = 0.8; p.snack = 1
         return p
     }()
 
@@ -89,6 +89,8 @@ final class Animator {
     var phase: Float = 0             // walk cycle
     var gait: Float = 1.3            // cycles per second, set by the follower
     var bird = false                 // set by whoever draws it, from the style
+    /// Parrots copy what they hear: every third call is one of the other pets. nil = its own voice.
+    private(set) var echo: Animal?, calls = 0
     var held = false                 // button still down: keep the paw on the ground
     var rollAngle: Float = 0
     var rollSpeed: Float = 5
@@ -111,6 +113,10 @@ final class Animator {
         case (_, .bothPaws): motion.squash += 2.4
         case (_, .stretch), (_, .wake): motion.squash += 1
         default: break
+        }
+        if a == .meow, act != .meow || finished {
+            let heard: [Animal] = [.cat, .dog, .fox, .bunny, .bear]
+            calls += 1; echo = bird && calls % 3 == 0 ? heard[(calls / 3 - 1) % heard.count] : nil
         }
         act = a; t = 0
         if a == .play { toy = toys.pick }
@@ -146,7 +152,7 @@ final class Animator {
         let keepRoll = act == .roll
         Pose.spring(&pose, &motion, goal, rate, min(dt, 0.05))
         if keepRoll { pose.rollY = goal.rollY; motion.rollY = 0 }
-        pose.squash = max(-0.22, min(0.2, pose.squash)); pose.eyeOpen = clamp01(pose.eyeOpen); pose.mouth = max(0, pose.mouth); pose.tuck = clamp01(pose.tuck); pose.wing = clamp01(pose.wing)
+        pose.squash = max(-0.22, min(0.2, pose.squash)); pose.eyeOpen = clamp01(pose.eyeOpen); pose.mouth = max(0, pose.mouth); pose.tuck = clamp01(pose.tuck); pose.wing = clamp01(pose.wing); pose.snack = clamp01(pose.snack)
         pose.earBack = max(-0.15, min(1, pose.earBack))
         if act != .roll && !bird { pose.tailUp = max(-0.35, pose.tailUp); pose.tailCurl = max(-0.12, pose.tailCurl) }
     }

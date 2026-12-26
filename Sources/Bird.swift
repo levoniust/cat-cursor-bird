@@ -43,6 +43,11 @@ extension Animator {
             p.head.x += 2 + sin(w * 2 + 0.4) * 3.2; p.head.z += cos(w * 2) * 1.4; p.tailSide = sin(w) * 0.26; p.tailUp = -0.28 + sin(w * 2) * 0.06; p.squash = sin(w * 2 + 0.5) * 0.02
         case .run: fly(&p, w * 2)
         case .sit: perch(&p); p.headRoll = look * 0.4; p.head.y = -look * 2.5
+            let u = fmod(t, 11)
+            if u > 2.2, u < 7.8 {           // a fry, held in one foot and nibbled from the top
+                let k = (u - 2.2) / 5.6, bite = sin(t * 13)
+                p.snack = 1 - 0.72 * k; p.fl = V3(26, 3, 18 + 15 * k); p.head = V3(12, 1, 54 + bite * 0.7); p.chest.x += 3; p.headPitch = -0.16 + bite * 0.07; p.headRoll = -0.1; p.mouth = 0.22 + 0.2 * bite; p.hip.y = -1.5; p.chest.y = -1
+            }
         case .loading:      // "hm?" one way, "hm?" the other
             perch(&p); let tip: Float = max(-1, min(1, sin(time * 2.6) * 1.8)); p.headRoll = tip * 0.46; p.head.y = -tip * 3.5; p.head.z += 1.5 - abs(tip) * 1.5
         case .sleep: if t < 0.45 { perch(&p) } else { ball(&p) }
@@ -136,24 +141,25 @@ struct BirdRig {
         add(H(11, 0, -6.5 - 3 * open), 4.6 * hs, H(15.5, 0, -9 - 7 * open), 2.6 * hs, .beak, 1, U, 0.75, 0.85, 0)
         add(a, 7.2 * hs, b, 5.4 * hs, .beak, 1.5, U, 0, 0.35, 0); add(b, 5.4 * hs, c, 3.4 * hs, .beak, 1.5, U, 0.35, 0.7, 0); add(c, 3.4 * hs, d, 1.2 * hs, .beak, 1.5, U, 0.7, 1, 0)
         // Three soft feathers at the back of the crown. They lie flat, and stand up when it calls.
-        let up = clamp01(0.12 - pose.earBack * 5)
+        let up = clamp01(0.12 - pose.earBack * 5 + (e - 1) * 0.8)
         for i in [Float(-1), 0, 1] {
             let back: Float = -12 - (4 - 2 * up) * e, high: Float = 11 + (3 + 15 * up - abs(i) * 4 * up) * e
             add(H(-4, i * 3, 13), 4.5, H(back, i * 5.5, high), 1.8, .ear, 5, F, 0, 1, i)
         }
     }
 
-    private func leg(_ root: V3, _ foot: V3, _ side: Float) -> [V2] {
+    private func leg(_ root: V3, _ foot: V3, _ side: Float, _ slim: Float) -> [V2] {
         let z = V3(0, 0, 1), ankle = foot + V3(-1.5, 0, 3.5), knee = simd_mix(root, ankle, V3(repeating: 0.5)) + V3(1.5, side * 0.8, 0)
-        add(root, 7.5, knee, 5, .foreleg, 4, z, 0, 0.5, 0); add(knee, 3.4, ankle, 2.7, .forelow, 1, z, 0.5, 1, 0)
+        add(root, 7.5 * slim, knee, 5, .foreleg, 4, z, 0, 0.5, 0); add(knee, 3.4, ankle, 2.7, .forelow, 1, z, 0.5, 1, 0)
         for y in [Float(1), -1] { add(ankle, 2.7, foot + V3(6.5, y * 3.4, 0), 2.5, .paw, 1, z, 0, 1, 0) }
         add(ankle, 2.6, foot + V3(-5.5, side * 1.5, 0), 2.2, .paw, 1, z, 0, 1, 0)
         return [flat(root), flat(knee), flat(ankle), flat(foot + V3(6.5, 0, 0))]
     }
 
     func body(_ hr: Float, _ cr: Float) -> [[V2]] {
-        let hips = simd_mix(pose.hip, pose.chest, V3(repeating: 0.35))
-        var bones = [leg(hips + V3(1, 6.5, -5), pose.fl, 1), leg(hips + V3(1, -6.5, -5), pose.fr, -1)]
+        let hips = simd_mix(pose.hip, pose.chest, V3(repeating: 0.35)), slim = min(1, s.chub)
+        var bones = [leg(hips + V3(1, 6.5 * slim, -5), pose.fl, 1, slim), leg(hips + V3(1, -6.5 * slim, -5), pose.fr, -1, slim)]
+        if pose.snack > 0.05 { let hold = pose.fl + V3(4.5, -1, 0); add(hold + V3(1, 0, -8), 3, hold + V3(0, 0, -4 + 22 * pose.snack), 3, .snack, 0, V3(0, 0, 1), 0, 1, 0) }
 
         // Wings: an arm with five feathers. Folded they lie along the side, open they fan out and beat.
         let w = smooth(pose.wing), ang = pose.flap * 0.85 + 0.15, lag = pose.flap * 1.05 + 0.12, bend = ang * 0.55 + lag * 0.45
@@ -180,12 +186,12 @@ struct BirdRig {
     /// Long narrow feathers that spread a little when the wings open.
     func tail() -> [V2] {
         let b = pose.hip + pose.tailBase, len: Float = 40 * s.tail * (1 - pose.tuck * 0.6), up = V3(0.3, 0, 1); var bones: [V2] = []
-        let fan: Float = 0.07 + 0.13 * smooth(pose.wing) + 0.03 * (s.fluff - 1)
+        let fan: Float = 0.07 + 0.13 * smooth(pose.wing) + 0.11 * (s.fluff - 1), full: Float = 1.2 * (s.fluff - 1)
         for i in [4, 3, 2, 1, 0] {
             let n = Float((i + 1) / 2), y: Float = i == 0 ? 0 : i % 2 == 1 ? 1 : -1, sd = pose.tailSide + y * n * fan, el = pose.tailUp - n * 0.03, r = len * (1 - 0.17 * n)
             var tip = b + V3(-cos(el) * cos(sd), cos(el) * sin(sd), sin(el)) * r + V3(0, y * n * 1.5, 0); if !rolling { tip.z = max(tip.z, 3.5) }
             let mid = b + (tip - b) * 0.55
-            add(b, 6, mid, 4.6, .tail, i == 0 ? 6 : 2, up, 0, 0.55, 1 + n); add(mid, 4.6, tip, 2.4, .tail, 1.5, up, 0.55, 1, 1 + n)
+            add(b, 6, mid, 4.6 + full, .tail, i == 0 ? 6 : 2, up, 0, 0.55, 1 + n); add(mid, 4.6 + full, tip, 2.4 + full * 0.7, .tail, 1.5, up, 0.55, 1, 1 + n)
             if i == 0 { bones = [flat(mid), flat(tip)] }
         }
         return bones

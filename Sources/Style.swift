@@ -85,6 +85,10 @@ struct Style: Codable, Identifiable, Equatable {
     /// What people read. A style is saved with its English words, and words somebody typed are never translated.
     var title: String { let b = Style.builtins.first { $0.id == id }; return b?.name == name ? L("style.\(id)") : name }
     var says: String { Style.words[word].map { L("word.\($0)") } ?? word }
+    /// A parrot that still has its own word sometimes says another pet's, in that pet's voice.
+    func call(_ echo: Animal?) -> String { copied(echo).flatMap { Style.words[$0.word] }.map { L("word.\($0)") } ?? says }
+    func voice(_ echo: Animal?) -> Animal { copied(echo) ?? animal }
+    private func copied(_ echo: Animal?) -> Animal? { animal == .bird && word == Animal.bird.word ? echo : nil }
     private static let words = ["MEOW!": "meow", "YIP!": "yip", "SQUEAK!": "squeak", "ROAR!": "roar", "WOOF!": "woof", "SQUAWK!": "squawk", "HEY!": "hey", "RIBBIT!": "ribbit", "ZAP!": "zap", "FWOOSH!": "fwoosh", "BRRR!": "brrr", "BOOM!": "boom", "POOF!": "poof", "TA-DA!": "tada"]
     var isBuiltin: Bool { Style.builtins.contains { $0.id == id } }
 

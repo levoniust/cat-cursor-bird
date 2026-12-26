@@ -52,6 +52,7 @@ static float3 plumage(constant U &u, int part, float T, float dorsal, float lat,
     if (part == 9) return mix(green * .92, blush * float3(.70, .38, .32), smoothstep(.38, .95, T)) * (1 - .10 * (kind - 1));
     if (part == 13) return mix(float3(.93, .87, .79), float3(.72, .62, .58), smoothstep(.45, 1.0, T)) * mix(.90, 1.03, clamp(nrm.y + .5, 0.0, 1.0));
     if (part == 15) return float3(.70, .20, .24);
+    if (part == 16) return mix(mix(float3(1.0, .91, .60), float3(.80, .50, .20), 1 - smoothstep(.05, .20, along)), float3(.70, .44, .16), smoothstep(.70, .90, length(nrm.xy)));     // the fry it holds
     float3 c = mix(green, green * float3(.50, .60, .70), smoothstep(.42, .95, T));                               // wing: darker towards the tips,
     return kind < .5 ? c : mix(c, green * 1.12 + .05, smoothstep(.62, .95, length(nrm.xy)) * .75);              // each feather with a light edge
 }
@@ -99,7 +100,28 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
         col = plumage(u, part, T, dorsal, dot(nrm, side), T + .45 * dot(nrm, ax), float3(f, abs(l), uu), nrm, w.info.w); crease = col * .72;
     }
     if (part <= 9 || part == 12 || part == 14) {
-        if (pat == 1) {
+        if (bird && pat < 6) {                                                 // the bird wears its patterns on its feathers: never on beak, feet or eyes
+            float back = smoothstep(-.05, .15, dorsal), rear = 1 - smoothstep(.10, .35, f);
+            if (pat == 1) {                                                    // bars
+                float b = part == 2 ? uu * .7 - f : T; b = abs(fract(b * 3.3) - .5) * 2; m = smoothstep(.55, .70, b);
+                if (part < 2) m *= back; else if (part == 2) m *= rear; else if (part != 9 && part != 14) m = 0;
+            } else if (pat == 2) {                                             // pale face and front, pale feather tips
+                if (part < 2) m = 1 - smoothstep(-.10, .16, dorsal);
+                else if (part == 2) m = smoothstep(.0, .12, f - uu * .9 - .12);
+                else if (part == 9 || part == 14) m = smoothstep(.70, .78, T);
+            } else if (pat == 3) {                                             // odd feathers and a blotch or two
+                if (part == 9 || part == 14) m = w.info.w == 2 || w.info.w == 4 ? 1.0 : 0.0;
+                else if (part < 2) m = back * smoothstep(.0, .12, sin(T * 5 + part * 2 + dorsal * 1.5));
+                else if (part == 2) m = rear * smoothstep(.0, .06, l * 1.1 + uu * .55 - .28 + .06 * sin(uu * 9));
+            } else if (pat == 4) {                                             // mask, wing tips and tail tip
+                if (part == 9 || part == 14) m = smoothstep(.45, .80, T);
+                else if (part == 2) m = 1 - smoothstep(.45, .85, length(float2(l, uu + .10)) + (f < 0 ? 1.0 : 0.0));
+            } else if (pat == 5) {                                             // spots
+                float2 g = part == 2 ? float2(l, uu) * 2.6 + 7 : float2(T * 4 + part * 3.1 + w.info.w * 1.7, dorsal * 2.1 + 9);
+                float2 c = floor(g), o = fract(g) - .5; float r = hash(c); m = r > .3 ? 1 - smoothstep(.2, .28, length(o - (r - .5) * .3)) : 0.0;
+                if (part < 2) m *= back; else if (part == 2) m *= rear; else if (part != 9 && part != 14) m = 0;
+            }
+        } else if (pat == 1) {
             float wv = .04 * sin(dorsal * 5);
             if (part == 0 || part == 1) { float b = abs(fract((T + (part == 1 ? .1 : 0.0) + wv) * 3.4) - .5) * 2; m = smoothstep(0.0, .12, b - mix(1.02, .60, clamp(dorsal * .75 + .55, 0.0, 1.0))); }
             else if (part == 9) { float b = abs(fract(T * 5.5) - .5) * 2; m = smoothstep(.0, .15, b - .5); }
