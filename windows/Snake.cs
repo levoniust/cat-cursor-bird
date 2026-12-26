@@ -91,7 +91,7 @@ sealed partial class Rig
             if (wag > 0 && u > 0.62f) { float k = (u - 0.62f) / 0.38f; var to = V3.Mix(q[(int)(0.62f * n)], pose.fr, k) + new V3(0, 0, 5) * sin(k * PI); q[i] = V3.Mix(q[i], to, wag * smooth(k * 1.6f)); }
         }
         // The neck: from the coil up to the head in an S.
-        V3 end = H(-5, 0, -9), t0 = (q[0] - q[1]).Unit, c1 = q[0] + t0 * (13 * (1 - 0.5f * hoop)) + new V3(0, 0, 3 * coil), c2 = end + V3.Mix(F * -7 + U * -13, F * -14, hoop), last = q[0], behind = new V3(-1, 0, 0); float part = 0.17f; var neck = new List<V2> { Flat(q[0]) };
+        V3 end = H(-5, 0, -9), t0 = (q[0] - q[1]).Unit, c1 = q[0] + t0 * (min(13, (end - q[0]).Length * 0.4f) * (1 - 0.5f * hoop)) + new V3(0, 0, 3 * coil), c2 = end + V3.Mix(F * -7 + U * -13, F * -14, hoop), last = q[0], behind = new V3(-1, 0, 0); float part = 0.17f; var neck = new List<V2> { Flat(q[0]) };
         V3 Upper(V3 d, float back) { var v = new V3(0, 0, 1) + behind * back; v = v - d * V3.Dot(v, d); return (v + new V3(-0.001f, 0, 0)).Unit * belly; }
         for (int i = 1; i <= m; i++)
         {
