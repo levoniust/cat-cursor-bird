@@ -66,9 +66,9 @@ let icon = Still.appIcon(style("midnight"), px: 512)!
 
 // time, x, y on a 1080 square, y up
 let path: [(Double, CGFloat, CGFloat)] = [(0, 330, 430), (0.35, 330, 430), (1.2, 800, 470), (1.7, 800, 470), (2.4, 420, 560), (3.2, 420, 560), (3.8, 285, 350), (4.7, 285, 350), (5.7, 760, 430), (6.1, 760, 430), (6.6, 520, 330), (8.3, 520, 330), (8.7, 500, 285), (17.6, 500, 285)]
-let looks: [(Double, String, Act)] = [(0, "midnight", .idle), (21, "midnight", .walk), (21.7, "marmalade", .run), (22.2, "tuxedo", .walk), (22.7, "calico", .run), (23.2, "siamese", .walk), (23.7, "bear", .walk), (24.2, "puppy", .run), (24.7, "bunny", .run), (25.35, "bunny", .meow), (26.0, "fox", .run), (26.65, "fox", .meow)]
+let looks: [(Double, String, Act)] = [(0, "midnight", .idle), (21, "midnight", .walk), (21.7, "marmalade", .run), (22.2, "tuxedo", .walk), (22.7, "calico", .run), (23.2, "siamese", .walk), (23.7, "bear", .walk), (24.2, "puppy", .run), (24.7, "bunny", .run), (25.35, "bunny", .meow), (26.0, "fox", .run), (26.65, "conure", .meow)]
 let model = Animator(); var lookNow = 0
-let captions: [(Double, Double, String)] = [(-1, 3.1, "My cursor is a cat now"), (3.3, 4.6, "Click. It taps."), (4.7, 6.1, "Drag. It pulls."), (6.3, 8.2, "Scroll. It rolls."), (8.5, 10.2, "Turn up the volume."), (10.4, 13.6, "Pet it. It purrs."), (13.8, 15.1, "Shake it too hard…"), (15.2, 17.4, "…and it gets dizzy."), (17.7, 20.9, "Leave it alone. It naps."), (21.1, 27.2, "Not a cat person?"), (27.4, 29.9, "12 characters inside"), (30.1, 33.2, "Or make your own")]
+let captions: [(Double, Double, String)] = [(-1, 3.1, "My cursor is a cat now"), (3.3, 4.6, "Click. It taps."), (4.7, 6.1, "Drag. It pulls."), (6.3, 8.2, "Scroll. It rolls."), (8.5, 10.2, "Turn up the volume."), (10.4, 13.6, "Pet it. It purrs."), (13.8, 15.1, "Shake it too hard…"), (15.2, 17.4, "…and it gets dizzy."), (17.7, 20.9, "Leave it alone. It naps."), (21.1, 27.2, "Not a cat person?"), (27.4, 29.9, "13 characters inside"), (30.1, 33.2, "Or make your own")]
 let clicks = [4.1, 4.75], volumes = [8.9, 9.7]
 
 func ease(_ x: Double) -> CGFloat { let t = min(max(x, 0), 1); return CGFloat(t * t * (3 - 2 * t)) }

@@ -1,8 +1,12 @@
 # Cat Cursor
 
-Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny. Or a bird.
+Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny. Or a bird — a green-cheeked conure.
+
+![Conure — green wings and back, yellow chest, peach-and-olive head, pale beak. New in this fork](docs/conure.png)
 
 ![Characters running and talking](docs/demo.gif)
+
+*This fork adds the conure (see [`BIRD-FORK.md`](BIRD-FORK.md)). The demo and character sheets above are upstream renders, made on a Mac — rebuild to see the bird in them; the promo sources already include it (`promo/main.swift`).*
 
 **[Download for Mac](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 14 or later, Apple Silicon and Intel
 
@@ -44,6 +48,8 @@ Leave the mouse alone for a few seconds and your cat starts to play. Pick its to
 ## 13 characters
 
 ![The built-in characters](docs/characters.png)
+
+The conure (green back and wings, yellow chest, peach head) is one of the 13 — this sheet predates it; regenerate with `promo poster docs/characters.png` on a Mac to include it.
 
 ## 6 superheroes (Mac only for now)
 
