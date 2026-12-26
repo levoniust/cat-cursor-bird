@@ -15,9 +15,13 @@ The app exists twice: Windows (`windows/`, C# and HLSL) and Mac (`Sources/`, Swi
 
 Choose the cheapest kind that is honest. A bird built on the cat's body looked like a cat with spikes, and was thrown away.
 
+**C or D?** Count the legs it walks on. Four legs with the cat's gait is C, also when the animal is lower or rounder: change the pose at the start of `Rig.Build` (lower z above the paws, larger `hipR` and `chestR`) and leave the paws on the ground. Anything else is D.
+
 ## 1. Fill in the pet sheet
 
 Copy [`pets/TEMPLATE.md`](pets/TEMPLATE.md) to `pets/<id>.md` and fill in every line. [`pets/jenday.md`](pets/jenday.md) is a finished one. Look at real photos first: at least one from the side, front and back. Ask the person who wants the pet about the three things only they know: the colours that matter to them, the one habit it must have, and its name.
+
+No person to ask, or no photos? Choose for yourself, write "not approved" next to each choice in the sheet, and say so at the end.
 
 Never commit or publish reference photos.
 
@@ -61,11 +65,12 @@ Edit `windows/cat.hlsl` first. `Sources/Renderer.swift` gets the same text.
 - **Fade patterns out before a joint.** All six patterns need a sensible answer on this body.
 - **Use the style's colours**, not fixed ones, so the editor works. Fixed colours are only for beak, claws and the like.
 - **Put clothes slightly in front** (the `worn` part of `shade()`), or feathers poke through.
-- Put your code behind a check for your animal. **The other pets must keep exactly the same picture.**
+- Put your code behind a check for your animal. **The other pets must keep exactly the same picture.** Add lines next to the old ones; do not rewrite the old ones.
+- **Keep it cheap.** The shader runs for every pixel. `Cells` gives each small square of the picture a list of the bones that can reach it, and `find4` goes through that list once for all four samples. So never loop over all bones in `paint()`, and never call `find()` more often. If the colour of a point depends on a bone that is *hidden* behind another (a crease, a feather edge), add that part to `keep` in `Cells.cs` and `Cells.swift`.
 
 ## 6. Moves
 
-Every `Act` needs an answer, and `play` needs one for each toy. A pet with its own body has its own `switch` like `birdMove` and `birdPlay`, switched on by a flag that **whoever draws the pet** must set. Search for `a.bird` to find all the places.
+Every `Act` needs an answer, and `play` needs one for each toy. A pet with its own body has its own `switch` like `birdMove` and `birdPlay`, switched on by a flag on the `Animator` (`a.bird = s.animal == Animal.bird`). **Whoever draws the pet** must set it: `Still.Live` and `Still.Image` on Windows, `CatView` and `Still` on the Mac, and the tests. Search for `bird =` to find them all. Without it the pet silently moves like a cat.
 
 | Act | When | It should feel like |
 |---|---|---|
@@ -131,8 +136,8 @@ Then show it to the person who asked for it, as something that **moves**, and wa
 ## 10. The other side, and the end
 
 1. Copy the pet to the other language. Compare the bones of both by numbers, not by eye.
-2. Check that the other pets are the same as before: same bones, same pictures.
-3. Windows: `--logictest <file>`, `--sheet <picture>` and `--studiotest <folder>` must pass. Set `CATCURSOR_DIR` to a new, empty folder for each, or leftovers from the last run fail the test and your real settings are at risk.
+2. Check that the other pets are the same as before: same bones, same pictures. A difference of 1 or 2 of 255 is rounding. Anything more is **a real change you made**, not a fault of the check: read the lines with a minus in `git diff`.
+3. Windows: `--logictest <file>`, `--sheet <picture>` and `--studiotest <folder>` must pass. They need a Windows PC; without one, say they were not run. Set `CATCURSOR_DIR` to a new, empty folder for each, or leftovers from the last run fail the test and your real settings are at risk.
 4. Mac: `./build.sh` needs a Mac. If you have none, say so.
 5. Add the pet to the README, with a picture.
 6. Report what you tested and what you did not.
@@ -148,3 +153,4 @@ Then show it to the person who asked for it, as something that **moves**, and wa
 | crest left on under a hat | feathers through the hat |
 | four copies of a big function in the shader | the pet took 10 seconds to appear |
 | editor test on an old settings folder | two failures that were not real |
+| one old line lost while adding a new one (`U = ...` in `Rig.Run`) | every pet lost its face; the picture check said so and was not believed |
