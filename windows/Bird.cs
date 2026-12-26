@@ -12,6 +12,13 @@ sealed partial class Animator
     static readonly Animal[] Heard = { Animal.cat, Animal.dog, Animal.fox, Animal.bunny, Animal.bear };
     void Listen() { calls++; echo = bird && calls % 3 == 0 ? Heard[(calls / 3 - 1) % Heard.Length] : (Animal?)null; }
 
+    public bool hop;                // the right button is held while the mouse moves
+    /// Hops on one foot, the other one held up against its belly.
+    void hopping(ref Pose p) {
+        float up = sin(PI * phase), land = 1 - smooth(up * 2.5f), s = sin(2 * PI * phase);      // up: 0 on the ground, 1 at the top
+        p.hip = new V3(-7, -2.5f, 25); p.chest = new V3(3, -2, 37); p.head = new V3(11 + s * 1.5f, -1, 59 - land * 2); p.headPitch = 0.2f; p.rollX = 0.07f;
+        p.lift = 15 * up; p.squash = -0.1f * land + 0.04f * up; p.fr = new V3(4 - 5 * s, -3, 3); p.fl = new V3(8, 6.5f, 17); p.wing = 0.3f + 0.25f * up; p.flap = 0.1f + 0.55f * up; p.tailUp = -0.3f + 0.22f * land; p.tailSide = 0;
+    }
     void perch(ref Pose p) {
         float b = sin(time * 2.1f);
         p.hip = new V3(-7, 0, 18); p.chest = new V3(1, 0, 32 + b * 0.4f); p.head = new V3(6, 0, 55 + b * 0.7f); p.hipR = 16 + b * 0.2f; p.chestR = 15.2f;
@@ -93,6 +100,7 @@ sealed partial class Animator
             p.head.z += b * 5 - 3; p.chest.z += b * 2; p.rollX = sin(time * 7) * 0.08f; p.headRoll = -sin(time * 7) * 0.2f; p.wing = 0.38f; p.flap = 0.2f + 0.35f * sin(time * 28); p.tailSide = sin(time * 14) * 0.2f;
         } break; case Act.play: birdPlay(ref p); break;
         }
+        if (hop && (act == Act.walk || act == Act.run)) hopping(ref p);
     }
 
     void birdPlay(ref Pose p) {

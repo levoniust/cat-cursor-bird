@@ -36,6 +36,10 @@ sealed partial class Animator
             float s = sin(time * 6); p.head = new V3(6, s * 11, 60 + cos(time * 12) * 3); p.headRoll = -s * 0.3f; p.wag = 1; p.fr = new V3(-32, -6 - s * 5, 32);
         } break; case Act.play: snakePlay(ref p); break;
         }
+        if (inch && (act == Act.idle || act == Act.walk || act == Act.run)) {      // like an inchworm: the front waits while the tail comes closer and the middle stands up, then the front reaches out
+            float up = 0.5f - 0.5f * cos(w), reach = cos(w), stretch = max(0, -sin(w)); p.coil = 0; p.tailWave = 0; p.arch = 1.45f * up; p.chest = new V3(17 + 12 * reach, 0, 8 + 5 * stretch); p.squash = 0;
+            p.head = new V3(25 + 13 * reach, 0, 36 + 7 * stretch); p.headPitch = 0.12f + 0.12f * stretch; p.headYaw = p.headRoll = 0; p.earBack = 0;
+        }
     }
     // The path it took over the ground, so that its body can lie on it. Newest point last, in rig units.
     readonly List<V2> path = new List<V2>(); V2 ground; V3 tip; readonly float[] bend = new float[6], bent = new float[6], lately = new float[6]; float pace, flat = 1, rollSide = 1;     // flat: the faster it goes, the smaller its waves
@@ -43,15 +47,17 @@ sealed partial class Animator
     /// The follower moved it this far. Answers how fast its waves must run, so that they stay where they are on the ground.
     public float travel(float dx, float dy, float dt) {
         ground = new V2(ground.x + dx, ground.y + dy); pace += (hypot(dx, dy) / dt - pace) * (1 - (float)Math.Exp(-25 * dt));
+        if (inch) return pace < 8 ? 0 : clamp(pace / 52, 0.7f, 2.4f);
         float need = pace / 90; flat = clamp(3.5f / max(need, 0.01f), 0.12f, 1); return clamp(pace * 1.3f / (150 * Along), 0.6f, 7);
     }
-    float Along => 1 - pose.tailWave * pose.tailWave * 0.25f;       // how much ground a piece of its winding body covers
+    public bool inch;               // the right button is held while the mouse moves
+    float Along => 1 - pose.tailWave * pose.tailWave * 0.25f - pose.arch * pose.arch * 0.16f;       // how much ground a piece of its winding body covers
     void snakeStep(Pose goal, float dt) {
         if (act == Act.roll) { rollSide = rollSpeed < 0 ? -1 : 1; if (pose.hoop < 0.2f) { pose.side = rollSide; motion.side = 0; } }
         if (goal.wag > 0) tip = goal.fr; if (pose.wag < 0.05f) { pose.fr = goal.fr; motion.fr = default; }      // the tail starts where it lies, not where it last was
 
         const float tight = 1.4f; const int points = 6; float reach = 150 / points * Along;       // how far apart the six places are, and how much it may bend from one to the next
-        float c = cos(heading), s = sin(heading); var at = new V2(ground.x + c * pose.chest.x, ground.y + s * pose.chest.x);
+        float c = cos(heading), s = sin(heading); float front = inch ? 17 : pose.chest.x; var at = new V2(ground.x + c * front, ground.y + s * front);
         if (pose.coil > 0.6f || pose.hoop > 0.5f) { path.Clear(); Array.Clear(bent, 0, 6); }             // wound up: the old path no longer counts
         if (path.Count == 0) path.Add(new V2(at.x - c * 200, at.y - s * 200));
         var end = path[path.Count - 1]; if (hypot(at.x - end.x, at.y - end.y) > 2) path.Add(at);
@@ -118,20 +124,21 @@ sealed partial class Rig
     void SnakeBody(Style s, List<V2> line)
     {
         const int n = 30, m = 6; float len = 150 * (0.7f + 0.3f * s.tail), seg = len / n, coil = clamp(pose.coil, 0, 1.05f), hoop = clamp01(pose.hoop), wag = clamp01(pose.wag) * (1 - hoop), thick = 8.6f * s.chub, ang = mix(PI, PI * 0.5f, coil), belly = 1 - 2 * pose.tuck;
-        var q = new V3[n + 1]; V3 mean = default; float a = 0, sway = 0, swayMean = 0;
+        var q = new V3[n + 1]; V3 mean = default; float a = 0, sway = 0, swayMean = 0; var hump = new float[n + 1];
         for (int i = 0; i <= n; i++)
         {
             float u = (float)i / n;
             if (i > 0)
             {
                 float wave = pose.tailWave * min(1, 0.35f + u * 1.6f) * sin(2 * PI * (1.3f * u - pose.swim)) * (1 - coil), dir = ang + a + wave + Bend(u - 0.5f / n) * (1 - coil);
-                q[i] = q[i - 1] + new V3(cos(dir), sin(dir), 0) * seg; sway += sin(ang + a + wave) * seg; a += seg / mix(10, 23, u) * coil;
+                float slope = pose.arch * (1 - coil) * sin(2 * PI * clamp01((u - 0.5f / n - 0.08f) / 0.8f)), flat = cos(slope);
+                q[i] = q[i - 1] + new V3(cos(dir) * flat, sin(dir) * flat, 0) * seg; hump[i] = hump[i - 1] + sin(slope) * seg; sway += sin(ang + a + wave) * seg; a += seg / mix(10, 23, u) * coil;
             }
             mean += q[i] * (1f / (n + 1)); swayMean += sway / (n + 1);
         }
         var shift = V3.Mix(new V3(pose.chest.x, pose.chest.y - swayMean, 0), new V3(pose.hip.x - mean.x, pose.hip.y - mean.y, 0), coil);
         float Fat(float u) => max(1.3f, thick * (u < 0.55f ? 1 : 1 - 0.86f * (float)Math.Pow((u - 0.55f) / 0.45f, 1.5)) + (s.fluff - 1) * 4.5f * (float)Math.Exp(-(u - 0.36f) * (u - 0.36f) * 90));
-        for (int i = 0; i <= n; i++) { float u = (float)i / n, up = coil * coil; q[i] += shift; q[i].z = Fat(u) - 1 + 15 * up * (1 - smooth(u * 1.25f)) + (pose.chest.z - 8) * (1 - smooth(u * 4)) * (1 - coil); }
+        for (int i = 0; i <= n; i++) { float u = (float)i / n, up = coil * coil; q[i] += shift; q[i].z = Fat(u) - 1 + 15 * up * (1 - smooth(u * 1.25f)) + (pose.chest.z - 8) * (1 - smooth(u * 4)) * (1 - coil) + max(0, hump[i]); }
         if (wag > 0)
         {   // To the back the tip just lifts off the ground; to the front the tail reaches around the coil.
             const float start = 0.55f; V3 far = pose.fr - q[n], root = q[(int)(start * n)]; float front = smooth((pose.fr.x + 6) / 20);

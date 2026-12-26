@@ -28,9 +28,9 @@ sealed class Follower
     public double calm; double playFrom = 12, playFor = 15;   // calm: no mouse and no keyboard
     public double shrink = 1, idle, gap;
     public Act? cue;                    // set for the one frame where a move with a sound begins
-    P2? last, trail, downAt;            // trail: dragged behind the pointer like a leash, so the cat faces where it is going
+    P2? last, trail, downAt, sideAt;            // trail: dragged behind the pointer like a leash, so the cat faces where it is going
     double velocity, scrollIdle = 9, dirX, runX, runStart, clock, cooldown, nextStretch = 14;
-    float wanted = -2.3f; bool dragging;
+    float wanted = -2.3f; bool dragging, carried;
     readonly List<(double at, double speed)> reversals = new List<(double, double)>();
 
     public void step(double dt, MouseSample m)
@@ -96,7 +96,11 @@ sealed class Follower
         anim.push = clamp((float)(push / dt) / 2200, -1, 1);
 
         // Pick the move, most urgent first.
-        anim.held = m.left || m.right || m.other;
+        // Hold the right or the middle button and move: it lets go of the tap and walks along.
+        if (m.rightClicks + m.otherClicks > 0) { sideAt = m.p; carried = false; }
+        if (!m.right && !m.other) { sideAt = null; carried = false; } else if (sideAt is P2 side && hypot(m.p.x - side.x, m.p.y - side.y) > 6) carried = true;
+        anim.inch = carried && m.right && anim.kind == Animal.snake; anim.hop = carried && m.right && anim.kind == Animal.bird;
+        anim.held = m.left || (m.right || m.other) && !carried;
         if (m.leftClicks > 0) downAt = m.p;
         if (!m.left) { downAt = null; dragging = false; } else if (downAt is P2 d && hypot(m.p.x - d.x, m.p.y - d.y) > 6) dragging = true;
         scrollIdle = m.scroll != 0 ? 0 : scrollIdle + dt;
@@ -117,7 +121,7 @@ sealed class Follower
             anim.loudness = v; bool again = act == Act.meow; Hit(Act.meow);
             if (again) anim.step(0.13f);        // already talking: skip the pop-in
         }
-        else if (act.Duration() != null && !anim.finished && !(moving && (act == Act.stretch || act == Act.wake || act == Act.bonk && anim.t > 0.6f) && dist > 70 * k)) { }
+        else if (act.Duration() != null && !anim.finished && !(moving && (act == Act.stretch || act == Act.wake || act == Act.bonk && anim.t > 0.6f) && dist > 70 * k) && !(carried && moving && (act == Act.rightPaw || act == Act.bothPaws) && anim.t > 0.16f)) { }
         else if (scrollIdle < 0.32 && (Math.Abs(m.scroll) > 0 || act == Act.roll)) { if (act != Act.roll) cue = Act.roll; anim.play(Act.roll); }
         else if (moving)
         {
@@ -137,6 +141,7 @@ sealed class Follower
 
         anim.gait = anim.act == Act.run ? (float)Math.Min(3.4, Math.Max(2, unit / 120)) : (float)Math.Min(2.6, Math.Max(1.1, unit / 55));
         if (m.scroll != 0) anim.rollSpeed = clamp((float)Math.Abs(m.scroll) * 1.1f + 4, 4, 16) * (m.scroll > 0 ? -1 : 1);
+        if (anim.hop) anim.gait = (float)Math.Min(3, Math.Max(1.9, unit / 60));
         if (anim.kind == Animal.snake) anim.gait = anim.travel((float)((pos.x - was.x) / k), (float)((pos.y - was.y) / k / 0.42), (float)dt);
         anim.step((float)dt);
     }

@@ -60,7 +60,7 @@ sealed partial class Animator
             p.hip = new V3(-13, -sin(w) * 2, 19); p.chest = new V3(6, sin(w), 17); p.head = new V3(19, 0, 26); p.headPitch = -0.45f; p.headRoll = sin(w) * 0.14f; p.mouth = 0.25f; p.tailUp = 0.3f; p.tailSide = sin(w) * 0.5f; p.tailWave = 0.15f;
         break; case Act.roll:
             p.hip = new V3(-6, 0, 21); p.chest = new V3(6, 0, 23); p.head = new V3(10, 0, 27); p.hipR = 16; p.chestR = 15.5f; p.fl = new V3(12, 8, 10); p.fr = new V3(12, -8, 10); p.hl = new V3(2, 10, 7); p.hr = new V3(2, -10, 7);
-            p.headPitch = -0.7f; p.tuck = 1; p.tailBase = new V3(-12, 0, -4); p.tailUp = -1.15f; p.tailCurl = 0.55f; p.tailWave = 0; p.rollY = rollAngle;
+            p.headPitch = -0.7f; p.tuck = 0.5f; p.tailBase = new V3(-9, 0, -4); p.tailUp = -1.6f; p.tailCurl = -0.4f; p.tailSide = 0; p.tailSideCurl = 0; p.tailWave = 0; p.rollY = rollAngle;      // the tail wraps under the belly, up to the chin
         break; case Act.fall: if (t < 0.8f) { sprint(ref p, time * 30); p.beard = 0.8f; } else if (t < 2.15f) lizardOnBack(ref p); else pancake(ref p);
         break; case Act.bonk:
             if (t < 0.16f) { p.hip = new V3(-1, 0, 24); p.chest = new V3(8, 0, 38); p.head = new V3(14, 0, 57); p.headPitch = 0.5f; p.squash = 0.14f; p.fl = new V3(23, 19, 50); p.fr = new V3(23, -19, 50); p.hl = new V3(8, 17, 10); p.hr = new V3(8, -17, 10); p.tailUp = -0.5f; }
@@ -98,13 +98,13 @@ sealed partial class Rig
         Add(H(9, 0, -5), 11.5f * hs, H(20, 0, -7.5f), 7 * hs, Part.muzzle, 5, U);
         Tongue(H(25, 0, -10), 14, false);
         // The beard: a pouch under the chin with a fringe of spikes. It fills with air and turns dark.
-        float b = clamp(pose.beard, 0, 1.3f), e = s.ears, len = (9 + 5 * b) * e;
+        float b = clamp(pose.beard, 0, 1.3f), e = s.ears, len = (5 + 7 * b) * e;
         Add(H(4, 0, -13 - 2 * b), (9 + 3.5f * b) * hs, H(11, 0, -12.5f - 2 * b), (6.5f + 3 * b) * hs, Part.beard, 4, U, 0, 1, clamp01(b));
-        for (int i = -4; i <= 4; i++)
+        for (int i = -3; i <= 3; i++)
         {
-            float a = i / 4f * 1.95f, r = 13.5f + 1.5f * abs(a) + 2.5f * b; V3 outw = F * cos(a) + L * sin(a);
+            float a = i / 3f * (1.35f + 0.4f * min(b, 1)), r = 12.5f + 1.5f * abs(a) + 2.5f * b; V3 outw = F * cos(a) + L * sin(a);
             var at = H(0, 0, -13.5f - 2.5f * b + abs(a) * 3.2f) + outw * (r * hs); var dir = outw * (1.0f + 0.6f * b) + U * -1 + new V3(0, 0, -0.1f);
-            Add(at, 4 * hs, at + dir.Unit * (len * hs), 0.8f, Part.beard, 1.5f, U, 0, 1, clamp01(b));
+            Add(at, (3 + b) * hs, at + dir.Unit * (len * hs), 0.8f, Part.beard, 1.5f, U, 0, 1, clamp01(b));
         }
         if (s.accessory != Accessory.santa) foreach (float y in new[] { 1f, -1f }) { Spike(H(-12, y * 6, 8), F * -1 + L * (y * 0.5f) + U * 0.5f, 8.5f * e * hs, 3.6f * hs); Spike(H(-11, y * 14, 4), F * -1 + L * (y * 0.9f) + U * 0.2f, 9.5f * e * hs, 3.8f * hs); Spike(H(-9, y * 19, -4), F * -0.8f + L * y, 9.5f * e * hs, 3.8f * hs); }
     }

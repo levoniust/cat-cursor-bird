@@ -31,7 +31,7 @@ static class Acts
 struct Pose
 {
     public V3 hip, chest, head, fl, fr, hl, hr, tailBase, bendA, bendB;     // bendA, bendB: where the snake's body points, at six places behind the neck, so that it lies on the path it took
-    public float headYaw, headPitch, headRoll, earBack, tailUp, tailCurl, tailSide, tailSideCurl, rollX, rollY, lift, hipR, chestR, eyeOpen, mouth, tuck, squash, tailWave, wing, flap, snack, coil, hoop, wag, tongue, beard, swim, side;     // side: what faces out while it rolls, 1 = its back, -1 = its belly. coil: 0 stretched out, 1 wound up; hoop: bites its tail; wag: how much the tip of the tail is where fr says; swim: where the wave in its body is (the snake). beard: 1 = puffed up and dark (the dragon). tongue: 1 = out (both).
+    public float headYaw, headPitch, headRoll, earBack, tailUp, tailCurl, tailSide, tailSideCurl, rollX, rollY, lift, hipR, chestR, eyeOpen, mouth, tuck, squash, tailWave, wing, flap, snack, coil, hoop, wag, tongue, beard, swim, side, arch;     // side: what faces out while it rolls, 1 = its back, -1 = its belly. arch: how steeply its middle stands up when it goes like an inchworm. coil: 0 stretched out, 1 wound up; hoop: bites its tail; wag: how much the tip of the tail is where fr says; swim: where the wave in its body is (the snake). beard: 1 = puffed up and dark (the dragon). tongue: 1 = out (both).
     // wing: 0 folded, 1 open; flap: -1 down, 1 up; snack: how much is left of the fry in its foot. Only the bird uses them
 
     public static readonly Pose Rest = new Pose {
@@ -42,11 +42,11 @@ struct Pose
     static readonly Pose Speed = new Pose {
         hip = All(1), chest = All(1), head = All(0.82f), fl = All(1.5f), fr = All(1.5f), hl = All(1.5f), hr = All(1.5f), tailBase = All(1),
         headYaw = 0.8f, headPitch = 0.8f, headRoll = 0.7f, earBack = 0.95f, tailUp = 0.55f, tailCurl = 0.42f, tailSide = 0.5f, tailSideCurl = 0.4f,
-        rollX = 0.8f, rollY = 0.8f, lift = 1, hipR = 1, chestR = 1, eyeOpen = 2, mouth = 1.4f, tuck = 1.2f, squash = 0.9f, tailWave = 0.6f, wing = 1, flap = 2.6f, snack = 1.4f, coil = 0.62f, hoop = 1, wag = 1, tongue = 2.4f, beard = 0.8f, swim = 1, side = 0.4f };
+        rollX = 0.8f, rollY = 0.8f, lift = 1, hipR = 1, chestR = 1, eyeOpen = 2, mouth = 1.4f, tuck = 1.2f, squash = 0.9f, tailWave = 0.6f, wing = 1, flap = 2.6f, snack = 1.4f, coil = 0.62f, hoop = 1, wag = 1, tongue = 2.4f, beard = 0.8f, swim = 1, side = 0.4f, arch = 1 };
     static readonly Pose Calm = new Pose {
         hip = All(0.68f), chest = All(0.68f), head = All(0.55f), fl = All(1), fr = All(1), hl = All(1), hr = All(1), tailBase = All(1),
         headYaw = 0.6f, headPitch = 0.5f, headRoll = 0.5f, earBack = 0.35f, tailUp = 0.75f, tailCurl = 0.7f, tailSide = 0.5f, tailSideCurl = 0.55f,
-        rollX = 0.8f, rollY = 1, lift = 0.8f, hipR = 0.6f, chestR = 0.6f, eyeOpen = 1, mouth = 0.7f, tuck = 1, squash = 0.34f, tailWave = 1, wing = 0.75f, flap = 0.8f, snack = 1, coil = 1, hoop = 1, wag = 0.9f, tongue = 0.9f, beard = 0.8f, swim = 1, side = 1 };
+        rollX = 0.8f, rollY = 1, lift = 0.8f, hipR = 0.6f, chestR = 0.6f, eyeOpen = 1, mouth = 0.7f, tuck = 1, squash = 0.34f, tailWave = 1, wing = 0.75f, flap = 0.8f, snack = 1, coil = 1, hoop = 1, wag = 0.9f, tongue = 0.9f, beard = 0.8f, swim = 1, side = 1, arch = 1 };
 
     /// Moves `a` towards `goal` as if every joint hung on a spring.
     public static unsafe void Spring(ref Pose a, ref Pose v, Pose goal, float rate, float dt)

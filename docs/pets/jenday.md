@@ -25,6 +25,7 @@ Patterns that need care: all of them. They are laid over the whole bird, and fad
 | walk / run | waddles and nods / flies |
 | left / right / middle click | pecks / reaches out a foot / jumps on it |
 | drag / scroll | pulls with its beak / tumbles |
+| right button held while moving | hops on one foot, the other held up (also when fast, instead of flying) |
 | volume (its call) | squawks with wings and crest up |
 | gentle shake / hard shake | dances / spins and lands on its back |
 | busy | tips its head one way and the other |

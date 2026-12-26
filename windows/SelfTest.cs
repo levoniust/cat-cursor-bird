@@ -55,6 +55,16 @@ static class SelfTest
         Check("left click", Does(0.1, Act.leftPaw, (i, b) => b.m.leftClicks = i == 2 ? 1 : 0)); Check("right click", Does(0.1, Act.rightPaw, (i, b) => b.m.rightClicks = i == 2 ? 1 : 0)); Check("middle click", Does(0.1, Act.bothPaws, (i, b) => b.m.otherClicks = i == 2 ? 1 : 0));
         f = Fresh(); Check("drag", Go(0.5, f, (t, i) => { var m = At(500 + 100 * t, 500); m.left = true; m.leftClicks = i == 0 ? 1 : 0; return m; }).Contains(Act.drag));
         Go(1, f, (t, i) => At(550, 500)); Check("drag ends", f.anim.act == Act.idle, f.anim.act);
+        foreach (var kind in new[] { Animal.cat, Animal.bird, Animal.lizard, Animal.snake })
+        {
+            f = Fresh(); f.anim.kind = kind; var s0 = Go(1, f, (t, i) => { var m = At(500 + 150 * t, 500); m.right = true; m.rightClicks = i == 0 ? 1 : 0; return m; });
+            Check("walks while the right button is held: " + kind, s0.Contains(Act.rightPaw) && f.anim.act == Act.walk, f.anim.act);
+        }
+        f = Fresh(); f.anim.kind = Animal.bird; { float top = 0, ground = 99, held = 99; Go(3, f, (t, i) => { if (t > 1) { var q = f.anim.pose; top = Math.Max(top, q.lift); ground = Math.Min(ground, q.lift); held = Math.Min(held, q.fl.z - q.fr.z); } var m = At(500 + 60 * t, 500); m.right = true; m.rightClicks = i == 0 ? 1 : 0; return m; });
+            Check("bird hops on one foot while the right button is held", top > 8 && ground < 4 && held > 9, top + " " + ground + " " + held); Go(1, f, (t, i) => At(680 + 60 * t, 500)); Check("and walks on two again when you let go", f.anim.act == Act.walk && f.anim.pose.lift < 1 && f.anim.pose.fl.z < 11, f.anim.pose.lift + " " + f.anim.pose.fl.z); }
+        f = Snake(); { float high = 0, low = 9; Go(3, f, (t, i) => { if (t > 1) { high = Math.Max(high, f.anim.pose.arch); low = Math.Min(low, f.anim.pose.arch); } var m = At(500 + 60 * t, 500); m.right = true; m.rightClicks = i == 0 ? 1 : 0; return m; }); Check("snake inches along while the right button is held", high > 1 && low < 0.3f, high + " " + low);
+            Go(1, f, (t, i) => At(680 + 60 * t, 500)); Check("and slithers again when you let go", f.anim.pose.arch < 0.1f && f.anim.pose.tailWave > 0.5f, f.anim.pose.arch); }
+        f = Fresh(); Go(1, f, (t, i) => { var m = At(500, 500); m.right = true; m.rightClicks = i == 0 ? 1 : 0; return m; }); Check("right button held still keeps the tap", f.anim.act == Act.rightPaw, f.anim.act); Go(1, f, (t, i) => At(500, 500));
         Check("scroll rolls", Does(0.4, Act.roll, (i, b) => b.m.scroll = 4)); Go(1, f, (t, i) => At(500, 500)); Check("roll ends", f.anim.act == Act.idle, f.anim.act);
         Check("volume talks", Does(0.1, Act.meow, (i, b) => b.m.volume = i == 1 ? 0.5f : (float?)null)); Check("busy waits", Does(0.2, Act.loading, (i, b) => b.m.busy = true));
         f = Fresh(); var s = Go(1.6, f, (t, i) => At(500 + 35 * Math.Sin(t * 2 * Math.PI * 3), 500)); Check("gentle shake purrs", s.Contains(Act.purr) && !s.Contains(Act.fall));
