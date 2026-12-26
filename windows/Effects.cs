@@ -22,7 +22,7 @@ static class Effects
     }
     static readonly System.Collections.Generic.Dictionary<string, FontFamily> fonts = new System.Collections.Generic.Dictionary<string, FontFamily>();
 
-    public static bool Active(Animator a) => a.toyShow > 0.02f || a.act == Act.leftPaw || a.act == Act.rightPaw || a.act == Act.bothPaws || a.act == Act.sleep || a.act == Act.meow || a.act == Act.purr || a.act == Act.fall || a.act == Act.bonk;
+    public static bool Active(Animator a) => a.toyShow > 0.02f || a.act == Act.leftPaw || a.act == Act.rightPaw || a.act == Act.bothPaws || a.act == Act.sleep || a.act == Act.meow || a.act == Act.purr || a.act == Act.fall || a.act == Act.bonk || a.effort > 0.15f;
 
     /// Sets up `g` so that canvas units, y up, land on the picture.
     public static void Setup(Graphics g, int h, float scale, float ox = 0, float oy = 0)
@@ -39,6 +39,12 @@ static class Effects
     {
         float t = a.t, hx = f.head.x, hy = f.head.y, top = f.earTop.y; var accent = Style.Rgb(s.accent);
         if (a.toyShow > 0.02f) Toys.Draw(g, a);
+        if (a.effort > 0.15f)       // drops of sweat fly off its head
+            for (int i = 0; i < 4; i++)
+            {
+                float k = M.frac(a.time * 1.5f + i * 0.27f), left = i % 2 == 0 ? 1 : -1, al = Math.Min(1, k * 8) * (1 - k * k) * Math.Min(1, (a.effort - 0.15f) * 3); if (al <= 0) continue;
+                Drop(g, hx + left * (15 + 17 * k + i), hy + 13 + 24 * k - 30 * k * k, 3.4f + 0.5f * (i % 3), (float)Math.Atan2(-left * 17, 60 * k - 24), Fade(Style.Rgb("56B9F2"), al), Fade(White, al));
+            }
         switch (a.act)
         {
             case Act.leftPaw: case Act.rightPaw: case Act.bothPaws:
@@ -152,6 +158,11 @@ static class Effects
     {
         PointF Q(float a, float b) => new PointF(x + a * r, y + b * r);
         using (var p = new GraphicsPath()) { p.AddBezier(Q(0, -0.9f), Q(-1.5f, 0.1f), Q(-0.8f, 1.25f), Q(0, 0.5f)); p.AddBezier(Q(0, 0.5f), Q(0.8f, 1.25f), Q(1.5f, 0.1f), Q(0, -0.9f)); p.CloseFigure(); Shape(g, p, c, halo); }
+    }
+    static void Drop(Graphics g, float x, float y, float r, float tilt, Color c, Color halo)
+    {
+        PointF Q(float a, float b) => new PointF(x + (a * Cos(tilt) + b * Sin(tilt)) * r, y + (b * Cos(tilt) - a * Sin(tilt)) * r);
+        using (var p = new GraphicsPath()) { p.AddBezier(Q(0, 1.7f), Q(0.35f, 0.8f), Q(0.95f, 0.4f), Q(0.95f, -0.15f)); p.AddBezier(Q(0.95f, -0.15f), Q(0.95f, -1.35f), Q(-0.95f, -1.35f), Q(-0.95f, -0.15f)); p.AddBezier(Q(-0.95f, -0.15f), Q(-0.95f, 0.4f), Q(-0.35f, 0.8f), Q(0, 1.7f)); p.CloseFigure(); Shape(g, p, c, halo); }
     }
     static void Star(Graphics g, float x, float y, float r, Color c, Color halo)
     {

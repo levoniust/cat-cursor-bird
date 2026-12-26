@@ -37,19 +37,29 @@ sealed partial class Animator
         } break; case Act.play: snakePlay(ref p); break;
         }
         if (grab && (act == Act.idle || act == Act.walk || act == Act.run)) {      // an inchworm in reverse: the tip of its tail stays on the pointer, the middle stands up as the front is drawn in, then the tail pulls it flat again
-            float reach = cos(w); p.coil = 0; p.tailWave = 0; p.arch = pose.arch; p.chest = new V3(Front + 19 * reach, 0, 8); p.squash = 0; p.wag = 1; p.grip = 1; p.tongue = 0;
-            p.head = new V3(p.chest.x + 7, 0, 37 + 3 * sin(w)); p.headPitch = 0.14f; p.headYaw = p.headRoll = 0; p.earBack = 0;
+            // The faster the pointer runs away, the more frantic: it wriggles, pants, and peers back past one side of its body and then the other.
+            float e = effort, reach = cos(w), peer = clamp(sin(time * 8.5f) * 2.5f, -1, 1) * e, shake = sin(time * 31) * e; p.coil = 0; p.tailWave = 0.5f * e; p.arch = pose.arch; p.chest = new V3(Front + (19 - 5 * e) * reach, sin(w) * 5 * e, 8 + 3 * e * abs(sin(w))); p.wag = 1; p.grip = 1;
+            p.squash = sin(w * 2) * 0.05f * e; p.head = new V3(p.chest.x + 1 + shake * 1.2f, peer * 12, 45 + 3 * sin(w) + (5 * abs(sin(time * 13)) - 1) * e); p.headRoll = -peer * 0.26f + shake * 0.04f; p.earBack = 0;
+            p.tongue = e * (0.55f + 0.3f * sin(time * 17)); p.worry = e;
         }
+        if (grab && p.grip > 0 || act == Act.rightPaw) Watch(ref p);
+    }
+    /// Looks at the pointer, also back over its own body.
+    void Watch(ref Pose p)
+    {
+        float x = pose.aim.x - pose.head.x, y = pose.aim.y - pose.head.y, to = pose.headYaw + wrapAngle((float)Math.Atan2(y, x) - pose.headYaw);      // the short way round
+        p.headYaw = to; p.headPitch = clamp(0.12f - (float)Math.Atan2(pose.head.z - 8, max(20, hypot(x, y))) * 0.7f, -0.5f, 0.1f);
     }
     public const float Front = 42, Length = 118;       // while it is towed by its tail: where its neck is, and how far that is from the tip
     public readonly float[] rope = new float[6]; public float slack;        // how its body bends behind the pointer, and how much shorter that makes it
     // The path it took over the ground, so that its body can lie on it. Newest point last, in rig units.
-    readonly List<V2> path = new List<V2>(); V2 ground; V3 tip; readonly float[] bend = new float[6], bent = new float[6], lately = new float[6]; float pace, flat = 1, rollSide = 1;     // flat: the faster it goes, the smaller its waves
+    readonly List<V2> path = new List<V2>(); V2 ground; V3 tip; readonly float[] bend = new float[6], bent = new float[6], lately = new float[6]; public float effort; float pace, flat = 1, rollSide = 1;     // flat: the faster it goes, the smaller its waves
     public void straighten() { path.Clear(); Array.Clear(bent, 0, 6); Array.Clear(lately, 0, 6); pose.bendA = pose.bendB = default; }
     /// The follower moved it this far. Answers how fast its waves must run, so that they stay where they are on the ground.
     public float travel(float dx, float dy, float dt) {
         ground = new V2(ground.x + dx, ground.y + dy); pace += (hypot(dx, dy) / dt - pace) * (1 - (float)Math.Exp(-25 * dt));
-        if (grab) return pace < 8 ? 0 : clamp(pace / 76, 0.8f, 2.6f);
+        float hard = grab ? smooth((pace - 15) / 190) : 0; effort += (hard - effort) * (1 - (float)Math.Exp(-(hard > effort ? 9 : grab ? 1.1f : 5) * dt));      // it takes a while to get its breath back
+        if (grab) return pace < 8 ? 0 : clamp(pace / 62, 0.9f, 3.8f);
         float need = pace / 90; flat = clamp(3.5f / max(need, 0.01f), 0.12f, 1); return clamp(pace * 1.3f / (150 * Along), 0.6f, 7);
     }
     float Along => 1 - pose.tailWave * pose.tailWave * 0.25f - pose.arch * pose.arch * 0.16f;       // how much ground a piece of its winding body covers

@@ -99,7 +99,7 @@ sealed class Follower
         double pullIn = locked && act != Act.bonk ? Math.Max(0, 1 - 90 / Math.Max(err, 1)) : 1;
         if (pullIn > 0)
         {
-            double f = (1 - Math.Exp(-(m.left || anim.grab ? 22.0 : 11.0) * dt)) * pullIn;
+            double f = (1 - Math.Exp(-(m.left || anim.grab && kind != Animal.snake ? 22.0 : 11.0) * dt)) * pullIn;
             if (anim.grab) { double off = hypot(ex, ey / Tilt); if (loose < 0) loose = off; loose *= Math.Exp(-9 * dt); slack = Math.Max(slack, loose); double behind = off * (1 - f); if (behind > slack) f = 1 - slack / hypot(ex, ey / Tilt); }      // never so far behind that it would lose its hold
             pos.x += ex * f; pos.y += ey * f; speed = err * f / dt;
         }
@@ -164,7 +164,7 @@ sealed class Follower
             double d = (anim.kind == Animal.lizard ? 50 : 32) * k; slack = (anim.kind == Animal.lizard ? 26 : 10) * k; wanted = (float)Math.Atan2(-by, -bx);
             return new P2(gx + bx * d, (gy + by * d) * tilt);
         }
-        const int n = 12; double seg = Animator.Length * k / n; slack = 14 * k;
+        const int n = 12; double seg = Animator.Length * k / n; slack = 20 * k;      // it can hardly keep up
         if (rope == null) { rope = new P2[n + 1]; for (int i = 0; i <= n; i++) rope[i] = new P2(gx + bx * seg * i, gy + by * seg * i); }
         rope[0] = new P2(gx, gy);
         for (int i = 1; i <= n; i++) { double x = rope[i].x - rope[i - 1].x, y = rope[i].y - rope[i - 1].y, l = Math.Max(1e-6, hypot(x, y)); rope[i] = new P2(rope[i - 1].x + x / l * seg, rope[i - 1].y + y / l * seg); }

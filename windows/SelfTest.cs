@@ -72,13 +72,14 @@ static class SelfTest
             }
             foreach (var (name, course) in new (string, Func<double, P2>)[] { ("held still", t => new P2(500, 500)), ("dragged", t => new P2(500 + 170 * t, 500)), ("in a circle", t => new P2(500 + 100 * Math.Sin(t * 2.5), 600 - 100 * Math.Cos(t * 2.5))), ("fast", t => new P2(500 - 900 * t, 500 + 200 * t)), ("to and fro", t => new P2(500 + 150 * Math.Sin(t * 4), 500 + 10 * t)) })
             {
-                f = new Follower { size = 0.72 }; f.anim.kind = kind; f.jump(new P2(500, 500)); Go(1.5, f, (t, i) => At(500, 500)); float most = 0; P2 pointer = new P2(500, 500);
-                Go(3, f, (t, i) => { if (t > 0.17) most = Math.Max(most, Off(pointer)); pointer = course(t); var m = At(pointer.x, pointer.y); m.right = true; m.rightClicks = i == 0 ? 1 : 0; return m; }); Check(kind + " keeps hold of the pointer, " + name, most < 3, most);
+                f = new Follower { size = 0.72 }; f.anim.kind = kind; f.jump(new P2(500, 500)); Go(1.5, f, (t, i) => At(500, 500)); float most = 0, astray = 0; int away = 0; P2 pointer = new P2(500, 500);
+                Go(3, f, (t, i) => { if (t > 0.17) { most = Math.Max(most, Off(pointer)); var q = f.anim.pose; astray = Math.Abs(M.wrapAngle(q.headYaw - (float)Math.Atan2(q.aim.y - q.head.y, q.aim.x - q.head.x))); if (astray > 0.6f && M.hypot(q.aim.y - q.head.y, q.aim.x - q.head.x) > 30) away++; } pointer = course(t); var m = At(pointer.x, pointer.y); m.right = true; m.rightClicks = i == 0 ? 1 : 0; return m; }); Check(kind + " keeps hold of the pointer, " + name, most < 3, most); if (kind == Animal.snake) Check("snake looks at the pointer, " + name, away < (name == "to and fro" ? 40 : 18), away + " frames of 170 not");      // to and fro: four half turns of its head
             }
         }
         foreach (var kind in new[] { Animal.bird, Animal.snake })
         {
             f = Fresh(); f.anim.kind = kind; float top = 0, ground = 99, high = 0, low = 9; Go(3, f, (t, i) => { if (t > 1) { var q = f.anim.pose; top = Math.Max(top, q.lift); ground = Math.Min(ground, q.lift); high = Math.Max(high, q.arch); low = Math.Min(low, q.arch); } var m = At(500 + 90 * t, 500); m.right = true; m.rightClicks = i == 0 ? 1 : 0; return m; });
+            if (kind == Animal.snake) { Check("a fast pointer makes the snake frantic", f.anim.effort > 0.2f, f.anim.effort); var calm = new Follower { size = 0.72 }; calm.anim.kind = kind; calm.jump(new P2(500, 500)); Go(3, calm, (t, i) => { var m = At(500 + 12 * t, 500); m.right = true; m.rightClicks = i == 0 ? 1 : 0; return m; }); Check("a slow one does not", calm.anim.effort < 0.15f, calm.anim.effort); }
             if (kind == Animal.bird) Check("bird hops after its other foot", top > 8 && ground < 4, top + " " + ground); else Check("snake inches backwards, tail first", high > 1.1f && low < 0.9f && Math.Cos(f.anim.heading) < -0.9 && f.pos.x < 740, high + " " + low + " " + f.anim.heading);
             Go(1.5, f, (t, i) => At(770 + 90 * t, 500)); Check("and moves as usual when you let go: " + kind, f.anim.act == Act.walk && f.anim.pose.lift < 1 && f.anim.pose.arch < 0.1f && f.anim.pose.grip < 0.05f && Math.Cos(f.anim.heading) > 0.7, f.anim.act + " " + f.anim.pose.arch + " " + f.anim.heading);
         }
