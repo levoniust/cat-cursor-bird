@@ -49,7 +49,7 @@ Leave the mouse alone for a few seconds and your cat starts to play. Pick its to
 
 ![The built-in characters](docs/characters.png)
 
-The conure (green back and wings, peach chest, cream head) is one of the 13 — this sheet predates it; regenerate with `promo poster docs/characters.png` on a Mac to include it.
+The conure (green back and wings, yellow chest, orange head) is one of the 13 — this sheet predates it; regenerate with `promo poster docs/characters.png` on a Mac to include it.
 
 ## 6 superheroes (Mac only for now)
 

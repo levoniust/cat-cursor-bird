@@ -1,6 +1,6 @@
 # Fork: the conure
 
-Fork of [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) by Tim (levoniust/cat-cursor-bird), adding a bird: a pineapple-type green-cheeked conure, matched to photos of Tim's bird.
+Fork of [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) by Tim (levoniust/cat-cursor-bird), adding a bird: a pineapple-type green-cheeked conure, matched to photos of a real one.
 
 ## How the bird is built
 
@@ -8,7 +8,7 @@ The other animals share one four-legged body. The bird has its own, in `windows/
 
 - **Body** (`BirdHead`, `BirdBody`, `BirdTail` / `BirdRig`): hooked beak in two halves that opens, small crest that stands up when it calls, two legs with toes, wings of an arm and five feathers that fold or fan, a long tail.
 - **Moves** (`birdMove`, `birdPlay`): every `Act` and every toy. Two extra pose values, `wing` (0 folded, 1 open) and `flap` (-1 down, 1 up). `Animator.bird` switches them on; whoever draws the character sets it from the style.
-- **Plumage** (`plumage()` in `windows/cat.hlsl` and in `Sources/Renderer.swift`): main colour = back and wings, second colour = yellow, "inside of ears" colour = cheeks and chest.
+- **Plumage** (`plumage()` in `windows/cat.hlsl` and in `Sources/Renderer.swift`): main colour = back and wings, second colour = yellow chest, "inside of ears" colour = cheeks; the orange of the head is mixed from the second colour.
 
 | What you do | What it does |
 |---|---|

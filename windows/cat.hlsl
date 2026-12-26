@@ -22,18 +22,18 @@ float hash(float2 p) { return frac(sin(dot(p, float2(41.3, 289.1))) * 43758.5); 
 
 // The bird's feathers. h = place on the head (forward, sideways, up), lat = towards its side, T and along = place on the bone, along also counts its round ends.
 float3 plumage(int part, float T, float dorsal, float lat, float along, float3 h, float3 nrm, float kind) {
-    float3 green = u.fur.rgb, sun = u.fur2.rgb, blush = u.inner.rgb, cream = float3(.91, .86, .75), red = lerp(blush, float3(.90, .22, .08), .68);
+    float3 green = u.fur.rgb, sun = u.fur2.rgb, blush = u.inner.rgb, cream = float3(.91, .86, .75), red = lerp(blush, float3(.90, .22, .08), .68), orange = lerp(sun, float3(.96, .47, .20), .72);
     if (part == 2) {
-        float3 c = lerp(cream, lerp(sun, cream, .40), smoothstep(-.05, -.70, h.z));
-        c = lerp(c, cream * float3(.84, .82, .80), smoothstep(.45, .95, h.z) * .75);                                 // a little greyer on top
-        c = lerp(c, lerp(sun, blush, .45), 1 - smoothstep(.22, .46, length((h - float3(.90, .0, .34)) * float3(1, .75, 1.3)))); // warm brow
+        float3 c = lerp(orange, sun, smoothstep(-.25, -.85, h.z) * .7);
+        c = lerp(c, lerp(orange, cream, .45), smoothstep(.40, .95, h.z) * .8);                                        // a little paler on top
+        c = lerp(c, lerp(orange, red, .35), 1 - smoothstep(.22, .46, length((h - float3(.90, .0, .34)) * float3(1, .75, 1.3)))); // warm brow
         c = lerp(c, lerp(sun, green, .10), 1 - smoothstep(.34, .62, length(h - float3(.80, .25, -.42))));     // gold around the beak
-        c = lerp(c, lerp(blush, red, .30), 1 - smoothstep(.16, .40, length(h - float3(.42, .86, -.20))));    // rosy cheek
+        c = lerp(c, lerp(blush, red, .55), 1 - smoothstep(.16, .40, length(h - float3(.42, .86, -.20))));    // rosy cheek
         return lerp(c, green, smoothstep(-.08, .20, -h.x * .95 - h.z * .28));                                       // green from the nape down
     }
     if (part == 0 || part == 1) {
-        float3 c = lerp(sun, blush, .50);
-        if (part == 1) c = lerp(c, lerp(sun, cream, .60), smoothstep(.0, .9, T));
+        float3 c = lerp(sun, blush, .10);
+        if (part == 1) c = lerp(c, lerp(sun, orange, .45), smoothstep(.2, 1.0, T));
         else {
             c = lerp(sun, c, smoothstep(.15, .55, along));
             c = lerp(c, red, (1 - smoothstep(.25, .62, length(float2((along - .12) * 1.25, lat * .8)))) * smoothstep(.0, .5, -dorsal));
