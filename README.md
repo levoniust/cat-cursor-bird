@@ -69,6 +69,10 @@ English, 简体中文, Français, 日本語 and Español. The app follows your c
 
 Yours isn't there? Click the speech bubble, then **Create a language…**. You get a small text file to translate, and **Add a language…** puts it in the app right away. To share it with everyone, see [how to translate](Languages/README.md).
 
+## Saving power
+
+**Save power** in the **Cursor** tab draws fewer pictures per second. Each picture looks the same, the movement is a little less smooth. It is off unless you turn it on.
+
 ## Make your own
 
 Change the colours, pattern, eyes, ears, tail and accessories, use any emoji or your own picture, or press **Surprise me**. The app's icons change to match.
@@ -87,6 +91,7 @@ The settings come in two designs, red yarn and golden cat parts. Switch between 
 | `Rig.swift` | The bones |
 | `Bird.swift` | The bird's own body and moves |
 | `Renderer.swift` | The GPU drawing |
+| `Cells.swift` | Which bones each part of the picture needs, so drawing stays cheap |
 | `Follower.swift` | Reactions to the mouse |
 | `Style.swift` | The built-in characters |
 | `Powers.swift` | The superheroes' powers |

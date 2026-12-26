@@ -11,11 +11,11 @@ static class Still
     public static readonly RectangleF Whole = new RectangleF(0, 0, 240, 220);
 
     /// Draws the character as it is right now. (ox, oy) is the canvas point at the bottom left corner of the picture.
-    public static void Live(Surface to, Animator a, Style s, float scale, float ox = 0, float oy = 0, bool bones = false)
+    public static void Live(Surface to, Animator a, Style s, float scale, float ox = 0, float oy = 0, bool bones = false, bool patient = false)
     {
         bool pic = s.animal == Animal.picture; a.bird = s.animal == Animal.bird;
         var f = Rig.Build(a.pose, s, a.heading + a.spin, a.eyes, a.act == Act.loading ? M.frac(a.time * 1.1f) : -1, a.time);
-        if (pic) to.Clear(); else Renderer.Shared.Draw(f, to, scale, ox, oy);
+        if (pic) to.Clear(); else Renderer.Shared.Draw(f, to, scale, ox, oy, patient);
         if (!pic && !bones && !Effects.Active(a)) return;
         using (var g = Graphics.FromImage(to.bmp)) { Effects.Setup(g, to.h, scale, ox, oy); if (pic) Sticker.Draw(g, a, s); Effects.Draw(g, a, f, s, bones && !pic); }
     }

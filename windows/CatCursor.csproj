@@ -25,6 +25,8 @@
     <Reference Include="System.Web.Extensions" />
     <Reference Include="WindowsFormsIntegration" />
     <EmbeddedResource Include="cat.hlsl" LogicalName="cat.hlsl" />
+    <!-- The compiled shader, left in the settings folder by the first start. With it the pet appears at once; without it the first start takes some seconds. -->
+    <EmbeddedResource Include="shader-*.bin" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\Languages\*.json" LogicalName="lang.%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="..\Sounds\*.wav" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>

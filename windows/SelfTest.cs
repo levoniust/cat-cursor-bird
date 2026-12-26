@@ -84,6 +84,26 @@ static class SelfTest
             }
         }
         Check("the bird's moves fit and flow", over <= 0 && most <= 100 && leap < 14, over + " " + most + " " + leap);
+        {   // The lists for the shader: the bone on top of any point must be in the list of its square, and everything drawn must lie inside the box.
+            int gone = 0, looked = 0, longest = 0; var cells = new Cells();
+            foreach (var look in new[] { "midnight", "fox", "santa", "jenday" }.Select(id => Style.Builtins.First(x => x.id == id))) foreach (Act act in Enum.GetValues(typeof(Act)))
+            {
+                var a = new Animator { bird = look.animal == Animal.bird, heading = (int)act * 0.7f }; a.play(act); for (int i = 0; i < 40; i++) a.step(1 / 60f);
+                var l = Rig.Build(a.pose, look, a.heading + a.spin, a.eyes, -1, a.time).prims; cells.Fill(l, l.Count, 3.4f, 0.5f); int side = cells.data[4]; float w = (cells.right - cells.left) / side, h = (cells.top - cells.bottom) / side;
+                for (float x = 1; x < Rig.CanvasW; x += 3) for (float y = 1; y < Rig.CanvasH; y += 3)
+                {
+                    int top = -1; float best = -1e9f;
+                    for (int i = 0; i < l.Count; i++)
+                    {
+                        var q = l[i]; float dx = q.b.x - q.a.x, dy = q.b.y - q.a.y, t = M.clamp01(((x - q.a.x) * dx + (y - q.a.y) * dy) / Math.Max(dx * dx + dy * dy, 1e-3f)), r = q.a.w + (q.b.w - q.a.w) * t, ex = x - q.a.x - dx * t, ey = y - q.a.y - dy * t, in2 = r * r - ex * ex - ey * ey;
+                        if (in2 > 0 && q.a.z + (q.b.z - q.a.z) * t + (float)Math.Sqrt(in2) is float z && z > best) { best = z; top = i; }
+                    }
+                    if (top < 0) continue; looked++; int cx = (int)Math.Floor((x - cells.left) / w), cy = (int)Math.Floor((y - cells.bottom) / h); if (cx < 0 || cy < 0 || cx >= side || cy >= side) { gone++; continue; }
+                    int head = (2 + cy * side + cx) * 4; longest = Math.Max(longest, cells.data[head + 1]); if (!cells.data.Skip(cells.data[head]).Take(cells.data[head + 1]).Contains(top)) gone++;
+                }
+            }
+            Check("no bone is missing from the shader's lists", gone == 0 && looked > 10000, gone + " of " + looked + ", longest " + longest);
+        }
         {   // Every setting in the editor must do something to the bird, and it copies the other pets now and then.
             var plain = Style.Builtins.First(x => x.animal == Animal.bird); var a = new Animator { bird = true }; a.play(Act.meow); a.seek(0.4f);
             string Shape(Style look) => string.Join(" ", Rig.Build(a.pose, look, -2.3f, a.eyes, -1, a.time).prims.SelectMany(q => new[] { q.a.x, q.a.y, q.a.w, q.b.x, q.b.y, q.b.w }).Select(x => x.ToString("F2")));
@@ -101,8 +121,8 @@ static class SelfTest
             var hat = birds[0].Copy(); hat.accessory = Accessory.santa; int Crest(Style s) => Rig.Build(new Animator { bird = true }.pose, s, -2.3f, EyeMode.open, -1, 0).prims.Count(q => (int)q.info.x == (int)Part.ear); Check("no crest under a hat", Crest(birds[0]) == 3 && Crest(hat) == 0);
         }
         var conure = Style.Builtins.FirstOrDefault(x => x.id == "conure"); Check("conure is a bird that squawks", conure != null && conure.animal == Animal.bird && conure.word == "SQUAWK!" && Style.Word(Animal.bird) == "SQUAWK!");
-        var a1 = new Model(); a1.set.sounds = false; a1.set.soundVolume = 0.3; a1.Select("marmalade"); a1.Edit(x => x.fur = "3366FF"); a1.Edit(x => x.name = "Blue"); Check("editing a built-in makes one copy", a1.custom.Count == 1 && a1.Current.name == "Blue" && Style.Builtins[1].fur == "F08C2E");
-        a1.Save(); var b1 = new Model(); Check("settings and styles survive a restart", b1.custom.Count == 1 && b1.Current.Key == a1.Current.Key && !b1.set.sounds && b1.set.soundVolume == 0.3); b1.Remove(b1.Current); Check("delete falls back to Midnight", b1.custom.Count == 0 && b1.Current.id == "midnight"); b1.Save();
+        var a1 = new Model(); a1.set.sounds = false; a1.set.saver = true; a1.set.soundVolume = 0.3; a1.Select("marmalade"); a1.Edit(x => x.fur = "3366FF"); a1.Edit(x => x.name = "Blue"); Check("editing a built-in makes one copy", a1.custom.Count == 1 && a1.Current.name == "Blue" && Style.Builtins[1].fur == "F08C2E");
+        a1.Save(); var b1 = new Model(); Check("settings and styles survive a restart", b1.custom.Count == 1 && b1.Current.Key == a1.Current.Key && !b1.set.sounds && b1.set.saver && b1.set.soundVolume == 0.3); b1.Remove(b1.Current); Check("delete falls back to Midnight", b1.custom.Count == 0 && b1.Current.id == "midnight"); b1.Save();
         var en = Lang.English.texts; var ids = Lang.All.Where(l => l.file == null).Select(l => l.id).ToArray(); Check("ships five languages", new[] { "en", "zh-Hans", "fr", "ja", "es" }.All(ids.Contains), string.Join(" ", ids));
         foreach (var l in Lang.All.Where(l => l.file == null && l.id != "en")) { var gone = en.Keys.Where(k => Language.Base(k) == k && !l.texts.ContainsKey(k)).ToArray(); Check(l.code + " is complete", gone.Length == 0, string.Join(" ", gone)); }
         var need = Enum.GetNames(typeof(Act)).Select(x => "move." + x).Concat(Enum.GetNames(typeof(Plaything)).Select(x => "toy." + x)).Concat(Enum.GetNames(typeof(Animal)).Select(x => "animal." + x)).Concat(Enum.GetNames(typeof(Pattern)).Select(x => "pattern." + x)).Concat(Enum.GetNames(typeof(Accessory)).Select(x => "wear." + x)).Concat(Style.Builtins.Select(x => "style." + x.id)).Where(k => !en.ContainsKey(k)).ToArray(); Check("every move and style has a text", need.Length == 0, string.Join(" ", need));

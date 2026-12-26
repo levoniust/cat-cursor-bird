@@ -31,10 +31,19 @@ The other animals share one four-legged body. The bird has its own, in `windows/
 
 Every setting works on the bird. "Ears" is its crest, "Inside of ears" its cheeks and "Tail fluff" how far the tail fans out, and they are labelled so in all five languages. The second colour is always there, because it is the chest. Patterns are drawn on the feathers, never on beak, feet or eyes.
 
+## Lighter drawing
+
+- `Cells` divides the picture into small squares and lists the bones that can reach each one. The shader looks only at those, and works out the four samples of an edge pixel together. Only the part of the canvas with the pet in it is drawn.
+- **Save power** (Cursor tab, off by default) draws fewer pictures per second; every picture stays the same.
+- Measured on Windows with an RTX 5070 Ti, graphics time per picture at 900 pictures a second: jenday flying 0.14 to 0.09 ms, black cat running 0.10 to 0.05 ms.
+- A release build carries its compiled shader, so the pet appears at once.
+
+To make another pet, follow [`docs/NEW-PET.md`](docs/NEW-PET.md).
+
 ## Checked on 2026-12-26
 
-- Windows: built on Windows 11, `--logictest` all 105 checks pass, `--sheet` drawn with Direct3D, the editor test passes with the jenday selected.
-- Mac: not built (needs a Mac). The Swift moves and bones were compiled on Linux and give the same numbers as the C# in 1,920 frames for the two birds; the shader text is generated from the HLSL.
+- Windows: built on Windows 11, `--logictest` all checks pass, `--sheet` drawn with Direct3D, the editor test passes with the jenday selected.
+- Mac: not built (needs a Mac). The Swift moves and bones were compiled on Linux and give the same numbers as the C# in 1,920 frames for the two birds; the shader text is generated from the HLSL. That text was also run on Linux through a small C++ stand-in for Metal: in 714 frames of 13 characters it differs from the version before the lighter drawing by at most 2 of 255. The Mac app itself, its new switch included, has never been started.
 - The other animals: same bones as upstream in 7,680 frames, and 11 of them drawn in 6 poses each give the same picture as before.
 
 No LICENSE file exists upstream, so this fork has none either.

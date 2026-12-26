@@ -21,6 +21,7 @@ jobs:
           if (!(Test-Path cat.ico)) {
             $p = Start-Process "out/Cat Cursor.exe" -ArgumentList '--icon', 'cat.ico' -Wait -PassThru
             if ($p.ExitCode) { Get-Content "$env:TEMP/catcursor-error.txt"; exit 1 }
+            Copy-Item ../settings/shader-*.bin .      # compiled by that start; the second build takes it in
             Copy-Item cat.ico ../shots; dotnet build -c Release -o out -nologo -v q
           }
           Get-ChildItem out | Format-Table Name, Length

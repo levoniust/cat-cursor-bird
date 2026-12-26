@@ -3,6 +3,8 @@ struct Prim { float4 a, b, sh, up, info; };
 struct U { float4 view, headC, headF, headL, headU, fur, fur2, eye, pupil, outline, lineC, inner, acc, p1, p2, p3; };
 cbuffer C0 : register(b0) { U u; };
 cbuffer C1 : register(b1) { Prim pr[100]; };
+cbuffer C2 : register(b2) { int4 cl[1024]; };       // the bones that can reach each small square of the picture, see Cells
+int bone(int k) { return cl[k >> 2][k & 3]; }
 float4 vs(uint i : SV_VertexID) : SV_Position { float2 p = float2(i & 2, (i << 1) & 2); return float4(p * 2 - 1, 0, 1); }
 
 float cross2(float2 a, float2 b) { return a.x * b.y - a.y * b.x; }
@@ -101,16 +103,52 @@ float3 plumage(int part, float T, float kind, float3 at0, float3 nrm, float tip)
     return lerp(c, lerp(sun, green, same), clamp(m, 0.0, 1.0));
 }
 
-float4 shade(float2 at) {
-    float s = u.view.x, aa = 1.3 / s;
-    float2 p = float2(at.x, u.view.y - at.y) / s;
-    int n = int(u.view.z);
-    float D = 1e3, best = -1e4, nearest = 1e3, S = 1e3, dh = 1e3, headZ = -1e4, dl = 1e3, legZ = -1e4;
-    float dEar = 1e3, dEar2 = 1e3, contact = 1e3, dw = 1e3, wingZ = -1e4; int win = 0, near = 0; float wt = 0, nt = 0; float3 nrm = float3(0, 0, 1);
-    [loop] for (int i = 0; i < n; i++) {
-        Prim q = pr[i];
+// What one point of the picture hits: the outline, the bone on top there, and how near the parts are that cast a crease.
+struct Hit { float D, best, nearest, wt, dh, headZ, dl, legZ, dEar, dEar2, dw, wingZ; int win; uint2 touch; };
+static const float2 corner[4] = { float2(-.125, -.375), float2(.375, -.125), float2(-.375, .125), float2(.125, .375) };
+
+float4 cone4(float4 qx, float4 qy, float2 ba, float ra, float rb) {       // cone() for four points at once
+    float l2 = dot(ba, ba), dr = ra - rb; float4 ea = sqrt(qx * qx + qy * qy) - ra; float4 bx = qx - ba.x, by = qy - ba.y; float4 eb = sqrt(bx * bx + by * by) - rb, wyl;
+    if (l2 <= dr * dr + 1e-4) return min(ea, eb);
+    float l = sqrt(l2); float2 d = ba / l; float4 wx = abs(d.x * qy - d.y * qx), wy = d.x * qx + d.y * qy;
+    float s = dr / l, c = sqrt(1 - s * s); float4 k = wy * c - wx * s; wyl = wy - l;
+    return k < 0 ? sqrt(wx * wx + wy * wy) - ra : (k > c * l ? sqrt(wx * wx + wyl * wyl) - rb : wx * c + wy * s - ra);
+}
+/// The bones, once, for the four samples of a pixel. The same as the first loop of shade().
+void find4(float2 at, int4 cell, out Hit o[4]) {
+    float s = u.view.x; float4 px, py; [unroll] for (int k = 0; k < 4; k++) { px[k] = (at.x + corner[k].x) / s; py[k] = (u.view.y - at.y - corner[k].y) / s; }
+    float4 D = 1e3, best = -1e4, nearest = 1e3, dh = 1e3, headZ = -1e4, dl = 1e3, legZ = -1e4, dEar = 1e3, dEar2 = 1e3, dw = 1e3, wingZ = -1e4, wt = 0, nt = 0; int4 win = 0, near = 0; uint4 ta = 0, tb = 0;
+    [loop] for (int e = 0; e < cell.y; e++) {
+        int i = bone(cell.x + e); Prim q = pr[i]; float2 ba = q.b.xy - q.a.xy; float4 qx = px - q.a.x, qy = py - q.a.y;
+        float4 d = cone4(qx, qy, ba, q.a.w, q.b.w);
+        if (q.up.w < .01) D = min(D, d); else { float4 h = max(q.up.w - abs(D - d), 0.0) / q.up.w; D = min(D, d) - h * h * q.up.w * .25; }
+        uint4 on = (d < 0 || d < nearest + 3.5) ? 1u : 0u; if (e < 32) ta |= on << uint(e); else tb |= on << uint(e & 31);
+        [branch] if (all(d > 4 && d >= nearest)) continue;
+        float4 t = clamp((qx * ba.x + qy * ba.y) / max(dot(ba, ba), 1e-3), 0.0, 1.0), r = lerp(q.a.w, q.b.w, t), z = lerp(q.a.z, q.b.z, t);
+        int part = int(q.info.x); bool worn = u.p3.z == 5 && (part == 10 || part == 11 || part == 13 || part == 15);
+        near = d < nearest ? i : near; nt = d < nearest ? t : nt; nearest = min(nearest, d);
+        float4 ox = px - lerp(q.a.x, q.b.x, t), oy = py - lerp(q.a.y, q.b.y, t), zz = z + sqrt(max(r * r - (ox * ox + oy * oy), 0.0)) + (worn ? (part == 13 && abs(q.info.z - .85) > .01 ? 1.4 : 3.0) : 0.0);
+        bool4 top = d < 0 && zz > best; best = top ? zz : best; win = top ? i : win; wt = top ? t : wt;
+        if (part == 2) { headZ = d < dh ? z : headZ; dh = min(dh, d); }
+        if (part == 4 || part == 6) { bool4 n = d > 0 && d < dl; legZ = n ? z : legZ; dl = n ? d : dl; }
+        if (part == 8) { if (q.info.w > 0) dEar = min(dEar, d); else dEar2 = min(dEar2, d); }
+        if (part == 14 && q.info.w > 0) { wingZ = d < dw ? z : wingZ; dw = min(dw, d); }
+    }
+    bool4 none = best < -9e3; win = none ? near : win; wt = none ? nt : wt;
+    [unroll] for (int j = 0; j < 4; j++) { Hit h; h.D = D[j]; h.best = best[j]; h.nearest = nearest[j]; h.wt = wt[j]; h.dh = dh[j]; h.headZ = headZ[j]; h.dl = dl[j]; h.legZ = legZ[j]; h.dEar = dEar[j]; h.dEar2 = dEar2[j]; h.dw = dw[j]; h.wingZ = wingZ[j]; h.win = win[j]; h.touch = uint2(ta[j], tb[j]); o[j] = h; }
+}
+
+/// The bones at one point.
+Hit find(float2 at, int4 cell) {
+    float2 p = float2(at.x, u.view.y - at.y) / u.view.x;
+    float D = 1e3, best = -1e4, nearest = 1e3, dh = 1e3, headZ = -1e4, dl = 1e3, legZ = -1e4;
+    float dEar = 1e3, dEar2 = 1e3, dw = 1e3, wingZ = -1e4; int win = 0, near = 0; uint2 touch = uint2(0, 0); float wt = 0, nt = 0;
+    [loop] for (int e = 0; e < cell.y; e++) {
+        int i = bone(cell.x + e); Prim q = pr[i];
         float d = cone(p, q.a.xy, q.b.xy, q.a.w, q.b.w);
         D = smin(D, d, q.up.w);
+        if (d < 0 || d < nearest + 3.5) { if (e < 32) touch.x |= 1u << uint(e); else touch.y |= 1u << uint(e & 31); }    // these may lend their colour
+        [branch] if (d > 4 && d >= nearest) continue;                                    // too far to matter for anything below
         float2 ba = q.b.xy - q.a.xy; float t = clamp(dot(p - q.a.xy, ba) / max(dot(ba, ba), 1e-3), 0.0, 1.0);
         float r = lerp(q.a.w, q.b.w, t), z = lerp(q.a.z, q.b.z, t);
         int part = int(q.info.x); bool worn = u.p3.z == 5 && (part == 10 || part == 11 || part == 13 || part == 15);
@@ -118,24 +156,34 @@ float4 shade(float2 at) {
         if (d < 0) {
             float2 off = p - lerp(q.a.xy, q.b.xy, t); float h = sqrt(max(r * r - dot(off, off), 0.0));
             float zz = z + h + (worn ? (part == 13 && abs(q.info.z - .85) > .01 ? 1.4 : 3.0) : 0.0);
-            if (zz > best) { best = zz; win = i; wt = t; nrm = float3(off, h) / r; }
+            if (zz > best) { best = zz; win = i; wt = t; }
         }
         if (part == 2) { if (d < dh) { dh = d; headZ = z; } }
         if ((part == 4 || part == 6) && d > 0 && d < dl) { dl = d; legZ = z; }
         if (part == 8) { if (q.info.w > 0) dEar = min(dEar, d); else dEar2 = min(dEar2, d); }
         if (part == 14 && q.info.w > 0 && d < dw) { dw = d; wingZ = z; }
-        // The shadow lies on the ground, so it is as squashed as the ground is.
-        float2 gy = float2(1, 2.1); float ds = cone(p * gy, q.sh.xy * gy, q.sh.zw * gy, q.a.w * .85, q.b.w * .85);
-        S = smin(S, ds, 6); if (part == 7) contact = min(contact, ds);
     }
+    if (best < -9e3) { win = near; wt = nt; }
+    Hit o; o.D = D; o.best = best; o.nearest = nearest; o.wt = wt; o.dh = dh; o.headZ = headZ; o.dl = dl; o.legZ = legZ; o.dEar = dEar; o.dEar2 = dEar2; o.dw = dw; o.wingZ = wingZ; o.win = win; o.touch = touch; return o;
+}
+// `shadow` below zero: work it out. It is soft, so the four samples of an edge can share one.
+float4 paint(float2 at, Hit o, int4 cell, inout float shadow) {
+    float s = u.view.x, aa = 1.3 / s;
+    float2 p = float2(at.x, u.view.y - at.y) / s;
+    float D = o.D, best = o.best, nearest = o.nearest, wt = o.wt, dh = o.dh, headZ = o.headZ, dl = o.dl, legZ = o.legZ, dEar = o.dEar, dEar2 = o.dEar2, dw = o.dw, wingZ = o.wingZ, S = 1e3, contact = 1e3; int win = o.win; uint2 touch = o.touch;
     float inside = cover(D, aa), ow = u.p1.y, rim = cover(D - ow, aa);
-    float shadow = u.p3.x * (.85 * smoothstep(9.0, -12.0, S) + .75 * smoothstep(8.0, -5.0, contact));
+    [branch] if (rim < 1 && shadow < 0) [loop] for (int j = 0; j < cell.w; j++) { // the shadow, where the animal does not hide it
+        // It lies on the ground, so it is as squashed as the ground is.
+        Prim q = pr[bone(cell.z + j)]; float2 gy = float2(1, 2.1); float ds = cone(p * gy, q.sh.xy * gy, q.sh.zw * gy, q.a.w * .85, q.b.w * .85);
+        S = smin(S, ds, 6); if (int(q.info.x) == 7) contact = min(contact, ds);
+    }
+    if (shadow < 0) shadow = rim < 1 ? u.p3.x * (.85 * smoothstep(9.0, -12.0, S) + .75 * smoothstep(8.0, -5.0, contact)) : -1.0;
     float halo = .10 * smoothstep(ow + 3.5, ow, D);                             // keeps the white edge readable on white pages
-    float4 c = float4(0, 0, 0, max(shadow, halo));
+    float4 c = float4(0, 0, 0, max(max(shadow, 0.0), halo));
     c = c * (1 - rim) + float4(u.outline.rgb, 1) * rim;
     if (D > aa) return c;                                                       // outside the outline: no colour to work out
-    if (best < -9e3) { win = near; wt = nt; }
-    Prim w = pr[win];
+    Prim w = pr[win]; float3 nrm = float3(0, 0, 1);
+    if (best > -9e3) { float r = lerp(w.a.w, w.b.w, wt); float2 off = p - lerp(w.a.xy, w.b.xy, wt); nrm = float3(off, sqrt(max(r * r - dot(off, off), 0.0))) / r; }
     int part = int(w.info.x), pat = int(u.p1.x);
     float T = lerp(w.info.y, w.info.z, wt), dorsal = dot(nrm, w.up.xyz);
     float3 vF = u.headF.xyz, vL = u.headL.xyz, vU = u.headU.xyz;
@@ -148,8 +196,9 @@ float4 shade(float2 at) {
     if (bird && part != 10 && part != 11) {
         // Feathers melt into each other where two parts meet, so nothing jumps when they turn. Beak, feet and the fry keep their edges.
         bool soft = part <= 3 || part == 8 || part == 9 || part == 14, open = best < -9e3; float3 sum = float3(0, 0, 0); float all = 0;
-        [loop] for (int i = 0; i < n; i++) {
-            Prim q = pr[i]; int o = int(q.info.x);
+        [loop] for (int e = 0; e < cell.y; e++) {
+            if (e < 64 && (((e < 32 ? touch.x : touch.y) >> uint(e & 31)) & 1u) == 0u) continue;
+            int i = bone(cell.x + e); Prim q = pr[i]; int o = int(q.info.x);
             if (i != win && (!soft || !(o <= 3 || o == 8 || o == 9 || o == 14))) continue;
             float2 ba = q.b.xy - q.a.xy; float t = clamp(dot(p - q.a.xy, ba) / max(dot(ba, ba), 1e-3), 0.0, 1.0), r = lerp(q.a.w, q.b.w, t), z = lerp(q.a.z, q.b.z, t);
             float2 off = p - lerp(q.a.xy, q.b.xy, t); float d = length(off) - r, h = sqrt(max(r * r - dot(off, off), 0.0));
@@ -276,9 +325,13 @@ float4 shade(float2 at) {
 }
 // Coat markings have hard edges, so pixels where the colour changes are drawn from four samples.
 float4 fs(float4 pos : SV_Position) : SV_Target {
-    float4 c = shade(pos.xy); float3 e = fwidth(c.rgb);
-    if (max(e.x, max(e.y, e.z)) < .06) return c;
-    float4 sum = 0;      // a loop, because written out four times it takes the compiler four times as long
-    [loop] for (int i = 0; i < 4; i++) sum += shade(pos.xy + (i == 0 ? float2(-.125, -.375) : i == 1 ? float2(.375, -.125) : i == 2 ? float2(-.375, .125) : float2(.125, .375)));
+    float2 at = pos.xy; float4 grid = asfloat(cl[0]); int side = cl[1].x;
+    int2 sq = int2(floor((float2(at.x, u.view.y - at.y) / u.view.x - grid.xy) * grid.zw)); int4 cell = int4(0, 0, 0, 0);
+    if (sq.x >= 0 && sq.y >= 0 && sq.x < side && sq.y < side) cell = cl[2 + sq.y * side + sq.x];
+    float shadow = -1; float4 c = float4(0, 0, 0, 0); [branch] if (cell.y + cell.w > 0) c = paint(at, find(at, cell), cell, shadow);
+    float3 e = fwidth(c.rgb);
+    if (max(e.x, max(e.y, e.z)) < .06 || cell.y == 0) return c;
+    float4 sum = 0; Hit o[4]; find4(at, cell, o);
+    [loop] for (int i = 0; i < 4; i++) sum += paint(at + corner[i], o[i], cell, shadow);      // a loop, because written out four times it takes the compiler four times as long
     return sum * .25;
 }

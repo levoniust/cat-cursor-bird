@@ -31,13 +31,14 @@ sealed unsafe class Renderer
     public static Renderer Shared { get { lock (gate) return shared ?? (shared = new Renderer()); } }
     public bool Software { get; private set; }
 
-    IntPtr dev, ctx, vs, ps, cbU, cbP;
+    IntPtr dev, ctx, vs, ps, cbU, cbP, cbC; readonly Cells cells = new Cells(); readonly List<Prim> moved = new List<Prim>(100);
     sealed class Target { public int w, h; public IntPtr tex, rtv, staging; public long used; }
     readonly List<Target> targets = new List<Target>(); long clock;
 
     [StructLayout(LayoutKind.Sequential)] struct Tex2D { public int w, h, mips, array, format, sampleCount, sampleQuality, usage, bind, cpu, misc; }
     [StructLayout(LayoutKind.Sequential)] struct Buf { public int size, usage, bind, cpu, misc, stride; }
     [StructLayout(LayoutKind.Sequential)] struct Mapped { public IntPtr data; public int row, depth; }
+    [StructLayout(LayoutKind.Sequential)] struct Region { public int left, top, front, right, bottom, back; }
     [StructLayout(LayoutKind.Sequential)] struct Viewport { public float x, y, w, h, min, max; }
 
     [DllImport("d3d11.dll")] static extern int D3D11CreateDevice(IntPtr adapter, int type, IntPtr sw, uint flags, IntPtr levels, uint nLevels, uint sdk, out IntPtr dev, out int level, out IntPtr ctx);
@@ -59,12 +60,12 @@ sealed unsafe class Renderer
         Ok(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr*, int>)Fn(dev, 12))(dev, Ptr(a), Size(a), IntPtr.Zero, &s), "Vertex shader"); vs = s;
         Ok(((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr*, int>)Fn(dev, 15))(dev, Ptr(b), Size(b), IntPtr.Zero, &s), "Pixel shader"); ps = s;
         Release(ref a); Release(ref b);
-        cbU = Buffer(sizeof(Uniforms)); cbP = Buffer(sizeof(Prim) * 100);
+        cbU = Buffer(sizeof(Uniforms)); cbP = Buffer(sizeof(Prim) * 100); cbC = Buffer(Cells.Most * 16);
     }
     void Reset()        // the graphics driver was updated or crashed: start over
     {
         foreach (var t in targets) Free(t);
-        targets.Clear(); Release(ref cbU); Release(ref cbP); Release(ref vs); Release(ref ps); Release(ref ctx); Release(ref dev); Create();
+        targets.Clear(); Release(ref cbU); Release(ref cbP); Release(ref cbC); Release(ref vs); Release(ref ps); Release(ref ctx); Release(ref dev); Create();
     }
     static IntPtr Ptr(IntPtr blob) => ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr>)Fn(blob, 3))(blob);
     static IntPtr Size(IntPtr blob) => ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr>)Fn(blob, 4))(blob);
@@ -73,8 +74,10 @@ sealed unsafe class Renderer
         byte[] src; using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("cat.hlsl")) using (var m = new MemoryStream()) { r.CopyTo(m); src = m.ToArray(); }
         // Compiling takes seconds, so the result is kept for the next start. The name changes whenever the shader does.
         ulong id = 14695981039346656037; foreach (var x in src) id = unchecked((id ^ x) * 1099511628211);
-        string kept = Path.Combine(Store.Folder, "shader-" + entry + "-" + id.ToString("x16") + ".bin");
-        try { var b = File.ReadAllBytes(kept); if (Whole(b) && D3DCreateBlob((IntPtr)b.Length, out var blob) >= 0) { Marshal.Copy(b, 0, Ptr(blob), b.Length); return blob; } }
+        // A finished build has the result inside it, see .github/workflows/windows.yml.
+        string name = "shader-" + entry + "-" + id.ToString("x16") + ".bin", kept = Path.Combine(Store.Folder, name);
+        using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)) if (r != null) using (var m = new MemoryStream()) { r.CopyTo(m); if (Ready(m.ToArray(), out var blob)) return blob; }
+        try { if (Ready(File.ReadAllBytes(kept), out var blob)) return blob; }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         int hr = D3DCompile(src, (IntPtr)src.Length, "cat.hlsl", IntPtr.Zero, IntPtr.Zero, entry, target, 1 << 15, 0, out var code, out var err);
         if (hr < 0) throw new InvalidOperationException("Shader: " + (err == IntPtr.Zero ? hr.ToString("X8") : Marshal.PtrToStringAnsi(Ptr(err))));
@@ -87,6 +90,11 @@ sealed unsafe class Renderer
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }      // then the next start compiles again
         return code;
+    }
+    static bool Ready(byte[] b, out IntPtr blob)
+    {
+        blob = IntPtr.Zero; if (!Whole(b) || D3DCreateBlob((IntPtr)b.Length, out blob) < 0) return false;
+        Marshal.Copy(b, 0, Ptr(blob), b.Length); return true;
     }
     /// A compiled shader starts with "DXBC" and says how long it is.
     static bool Whole(byte[] b) => b.Length > 32 && b[0] == 'D' && b[1] == 'X' && b[2] == 'B' && b[3] == 'C' && BitConverter.ToInt32(b, 24) == b.Length;
@@ -115,39 +123,48 @@ sealed unsafe class Renderer
     }
 
     /// Fills the surface with one frame. `ox`, `oy` is the canvas point at the bottom left corner.
-    public void Draw(RigFrame f, Surface to, float scale, float ox = 0, float oy = 0)
+    public void Draw(RigFrame f, Surface to, float scale, float ox = 0, float oy = 0, bool patient = false)
     {
         lock (this)
         {
-            if (!Try(f, to, scale, ox, oy)) { Reset(); if (!Try(f, to, scale, ox, oy)) throw new InvalidOperationException("The graphics driver stopped responding"); }
+            if (!Try(f, to, scale, ox, oy, patient)) { Reset(); if (!Try(f, to, scale, ox, oy, patient)) throw new InvalidOperationException("The graphics driver stopped responding"); }
         }
     }
-    bool Try(RigFrame f, Surface to, float scale, float ox, float oy)
+    bool Try(RigFrame f, Surface to, float scale, float ox, float oy, bool patient)
     {
         var u = f.u; int n = Math.Min(100, f.prims.Count);
         u.view.x = scale; u.view.y = to.h; u.view.z = n; u.headC.x -= ox; u.headC.y -= oy;
-        Prim* pr = stackalloc Prim[100];
+        Prim* pr = stackalloc Prim[100]; moved.Clear();
         for (int i = 0; i < n; i++)
         {
             var q = f.prims[i];
-            q.a.x -= ox; q.a.y -= oy; q.b.x -= ox; q.b.y -= oy; q.sh.x -= ox; q.sh.y -= oy; q.sh.z -= ox; q.sh.w -= oy; pr[i] = q;
+            q.a.x -= ox; q.a.y -= oy; q.b.x -= ox; q.b.y -= oy; q.sh.x -= ox; q.sh.y -= oy; q.sh.z -= ox; q.sh.w -= oy; pr[i] = q; moved.Add(q);
         }
+        // Only the part with something in it is drawn and copied. Even numbers, because the graphics card works in blocks of 2 x 2.
+        cells.Fill(moved, n, u.p1.y, 0.5f / scale); to.Clear();
+        int x0 = Math.Max(0, (int)Math.Floor(cells.left * scale) & ~1), y0 = Math.Max(0, (int)Math.Floor(to.h - cells.top * scale) & ~1), x1 = Math.Min(to.w, ((int)Math.Ceiling(cells.right * scale) + 1) & ~1), y1 = Math.Min(to.h, ((int)Math.Ceiling(to.h - cells.bottom * scale) + 1) & ~1);
+        if (x1 <= x0 || y1 <= y0) return true;
         Target t; try { t = For(to.w, to.h); } catch (InvalidOperationException) { return false; }
         var update = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, IntPtr, void*, uint, uint, void>)Fn(ctx, 48);
-        update(ctx, cbU, 0, IntPtr.Zero, &u, 0, 0); update(ctx, cbP, 0, IntPtr.Zero, pr, 0, 0);
-        IntPtr rtv = t.rtv; IntPtr* cbs = stackalloc IntPtr[2]; cbs[0] = cbU; cbs[1] = cbP;
-        var v = new Viewport { w = to.w, h = to.h, max = 1 };
+        update(ctx, cbU, 0, IntPtr.Zero, &u, 0, 0); update(ctx, cbP, 0, IntPtr.Zero, pr, 0, 0); fixed (int* cl = cells.data) update(ctx, cbC, 0, IntPtr.Zero, cl, 0, 0);
+        IntPtr rtv = t.rtv; IntPtr* cbs = stackalloc IntPtr[3]; cbs[0] = cbU; cbs[1] = cbP; cbs[2] = cbC;
+        var v = new Viewport { x = x0, y = y0, w = x1 - x0, h = y1 - y0, max = 1 }; var part = new Region { left = x0, top = y0, right = x1, bottom = y1, back = 1 };
         ((delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr*, IntPtr, void>)Fn(ctx, 33))(ctx, 1, &rtv, IntPtr.Zero);
         ((delegate* unmanaged[Stdcall]<IntPtr, uint, Viewport*, void>)Fn(ctx, 44))(ctx, 1, &v);
         ((delegate* unmanaged[Stdcall]<IntPtr, int, void>)Fn(ctx, 24))(ctx, 4);
         ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, uint, void>)Fn(ctx, 11))(ctx, vs, IntPtr.Zero, 0);
         ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, uint, void>)Fn(ctx, 9))(ctx, ps, IntPtr.Zero, 0);
-        ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, IntPtr*, void>)Fn(ctx, 16))(ctx, 0, 2, cbs);
+        ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, IntPtr*, void>)Fn(ctx, 16))(ctx, 0, 3, cbs);
         ((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, void>)Fn(ctx, 13))(ctx, 3, 0);
-        ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr, void>)Fn(ctx, 47))(ctx, t.staging, t.tex);
+        ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, int, int, int, IntPtr, uint, Region*, void>)Fn(ctx, 46))(ctx, t.staging, 0, x0, y0, 0, t.tex, 0, &part);
         Mapped m;
-        if (((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, int, uint, Mapped*, int>)Fn(ctx, 14))(ctx, t.staging, 0, 1, 0, &m) < 0) return false;
-        for (int y = 0; y < to.h; y++) System.Buffer.MemoryCopy((byte*)m.data + y * m.row, (byte*)to.bits + y * to.w * 4, to.w * 4, to.w * 4);
+        // The driver waits for the picture by keeping a processor core busy. With `patient`, ask now and then instead, and sleep in between.
+        var map = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, int, uint, Mapped*, int>)Fn(ctx, 14); if (patient) ((delegate* unmanaged[Stdcall]<IntPtr, void>)Fn(ctx, 111))(ctx);
+        long asked = System.Diagnostics.Stopwatch.GetTimestamp(); int got;
+        while ((got = map(ctx, t.staging, 0, 1, patient ? 0x100000u : 0, &m)) == unchecked((int)0x887A000A))
+            if (System.Diagnostics.Stopwatch.GetTimestamp() - asked < System.Diagnostics.Stopwatch.Frequency / 4000) System.Threading.Thread.SpinWait(60); else System.Threading.Thread.Sleep(1);
+        if (got < 0) return false;
+        for (int y = y0; y < y1; y++) System.Buffer.MemoryCopy((byte*)m.data + y * m.row + x0 * 4, (byte*)to.bits + (y * to.w + x0) * 4, (x1 - x0) * 4, (x1 - x0) * 4);
         ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, uint, void>)Fn(ctx, 15))(ctx, t.staging, 0);
         return true;
     }
