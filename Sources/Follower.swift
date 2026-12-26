@@ -8,6 +8,7 @@ struct MouseSample {
     var scroll: CGFloat = 0
     var volume: Float? = nil                              // set when the volume just changed
     var busy = false, small = false, typed = false
+    var hit: Float? = nil                                 // it just ran into a wall, facing this way
 }
 
 /// Decides what the cat does and where it stands. Position is the cat's feet, in screen points.
@@ -69,11 +70,11 @@ final class Follower {
             trail = CGPoint(x: m.p.x - pull.x / leash * reachLeash, y: m.p.y - pull.y / leash * reachLeash)
             wanted = atan2(Float(pull.y) / 0.62, Float(pull.x))
         }
-        else if idle > 0.35, !m.left, act != .fall, act != .purr {
+        else if idle > 0.35, !m.left, act != .fall, act != .purr, act != .bonk {
             // Settle facing the viewer, so the body never hides what the pointer is on for long.
             wanted = cos(wanted) <= 0 ? -2.35 : -0.8
         }
-        let locked = (act == .fall || act == .purr) && !anim.finished
+        let locked = (act == .fall || act == .purr || act == .bonk) && !anim.finished
         if !locked {
             var turn = wrapAngle(wanted - anim.heading)
             // Turn around through the front, so the face stays in view.
@@ -87,7 +88,7 @@ final class Follower {
         gap = dist
         var speed: CGFloat = 0
         // Busy spinning or purring: stay put, but glide along if the pointer leaves.
-        let pullIn = locked ? max(0, 1 - 90 / max(err, 1)) : 1
+        let pullIn = locked && act != .bonk ? max(0, 1 - 90 / max(err, 1)) : 1
         if pullIn > 0 {
             let f = CGFloat(1 - exp(-(m.left ? 22.0 : 11.0) * dt)) * pullIn
             pos.x += ex * f; pos.y += ey * f
@@ -103,7 +104,8 @@ final class Follower {
         if !m.left { downAt = nil; dragging = false } else if let d = downAt, hypot(m.p.x - d.x, m.p.y - d.y) > 6 { dragging = true }
         scrollIdle = m.scroll != 0 ? 0 : scrollIdle + dt
         let moving = unit > 26 || err > 9 * k
-        if let s = shake {
+        if let w = m.hit { anim.heading = w; wanted = w; reversals = []; anim.play(.bonk, restart: true); cue = .bonk }
+        else if let s = shake {
             if s == .fall { anim.heading = cos(anim.heading) <= 0 ? -2.75 : -0.4; wanted = anim.heading }
             anim.play(s, restart: true); cue = s
         }
@@ -117,7 +119,7 @@ final class Follower {
             anim.play(.meow, restart: true); cue = .meow
             if again { anim.step(0.13) }          // already talking: skip the pop-in
         }
-        else if act.duration != nil, !anim.finished, !(moving && (act == .stretch || act == .wake) && dist > 70 * k) { }
+        else if act.duration != nil, !anim.finished, !(moving && (act == .stretch || act == .wake || act == .bonk && anim.t > 0.6) && dist > 70 * k) { }
         else if scrollIdle < 0.32, abs(m.scroll) > 0 || act == .roll { if act != .roll { cue = .roll }; anim.play(.roll) }
         else if moving {
             if act == .sleep, anim.t > 3, dist < 90 * k { anim.play(.wake) }

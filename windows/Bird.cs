@@ -70,6 +70,9 @@ sealed partial class Animator
             p.headPitch = -0.7f; p.tuck = 1; p.tailBase = new V3(-12, 0, -4); p.tailUp = -1.15f; p.rollY = rollAngle;
         break; case Act.fall:
             if (t < 0.8f) { fly(ref p, time * 34); p.lift = 10; } else if (t < 2.15f) onItsBack(ref p, sin(time * 9) * 2.5f); else ball(ref p);
+        break; case Act.bonk:       // wings spread flat on the wall, then down on its back
+            if (t < 0.16f) { p.hip = new V3(2, 0, 25); p.chest = new V3(9, 0, 38); p.head = new V3(13, 0, 58); p.headPitch = 0.55f; p.squash = 0.14f; p.wing = 1; p.flap = 0.75f; p.fl = new V3(15, 8, 14); p.fr = new V3(15, -8, 14); }
+            else if (t < 2.35f) onItsBack(ref p, sin(time * 9) * 2.5f); else ball(ref p);
         break; case Act.leftPaw:    // a peck
             if (t < 0.07f) { p.squash = 0.07f; p.head = new V3(3, 0, 62); p.headPitch = 0.3f; p.chest = new V3(0, 0, 38); }
             else if (t < 0.3f) { peck(ref p, 33); p.squash = -0.05f; }

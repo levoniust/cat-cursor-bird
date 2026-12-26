@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Threading;
@@ -57,6 +58,7 @@ sealed class Overlay
     public Follower follower; public Yarn yarn;
     public volatile bool HasYarn;
     /// Self-test only: replaces the real mouse, and sees every finished frame.
+    public Func<List<Stage.Screen>> screens;
     public Func<double, MouseSample?> script; public Func<Hearing> hearing = Reach.Now; public Action<double, Surface, Follower> watch; public Action done;
     public Exception failed;
 
@@ -82,8 +84,8 @@ sealed class Overlay
             yarn = new Yarn(); follower = new Follower();
             Native.GetCursorPos(out var at); double S = Native.Scale(at), before = 0, slow = 1, raise = 0, fade = 1, scripted = 0;
             follower.jump(new P2(at.x / S + 60, -at.y / S + 30)); win.Canvas(8, 8).Clear(); win.Present(at.x, at.y, 0); win.Show(true);
-            float? volume = SystemVolume.Read(), said = null; bool busy = false, menu = false, typing = false, away = false, swapped = false, deaf = false; uint lastInput = 0; string pointer = "";
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            float? volume = SystemVolume.Read(), said = null; bool busy = false, menu = false, typing = false, away = false, swapped = false, deaf = false, elsewhere = false; uint lastInput = 0; string pointer = "";
+            var clock = System.Diagnostics.Stopwatch.StartNew(); var wall = new Wall(); var stage = new List<Stage.Screen>(); double Zoom(Native.RECT r) => Native.Scale(new Native.POINT { x = (r.l + r.r) / 2, y = (r.t + r.b) / 2 });
             while (!stop)
             {
                 while (Native.PeekMessage(out var msg, IntPtr.Zero, 0, 0, 1)) { Native.TranslateMessage(ref msg); Native.DispatchMessage(ref msg); }
@@ -95,20 +97,27 @@ sealed class Overlay
                 if (slow > 0.2)     // things that only need checking a few times a second
                 {
                     slow = 0; swapped = Native.GetSystemMetrics(23) != 0;
-                    double s2 = Native.Scale(at); if (s2 != S) { follower.jump(new P2(follower.pos.x * S / s2, follower.pos.y * S / s2)); S = s2; }     // moved to a screen with another zoom level
                     var v = SystemVolume.Read(); if (v is float a && volume is float b && Math.Abs(a - b) > 0.004f) said = a; volume = v;
                     busy = known && (ci.cursor == SystemPointer.Starting || ci.cursor == SystemPointer.Wait);
                     var gt = new Native.GUITHREAD { size = System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.GUITHREAD)) };
                     menu = Native.GetGUIThreadInfo(0, ref gt) && (gt.flags & 0x14) != 0;
-                    away = script == null && Native.SHQueryUserNotificationState(out int q) == 0 && q == 3;       // a full-screen game
-                    var hears = script == null ? hearing() : Hearing.all; deaf = hears != Hearing.all; away |= hears == Hearing.elsewhere;
+                    if (screens != null) stage = screens(); else if (script == null) stage = Stage.Now();
+                    if (yarn.Present && stage.Exists(s => s.taken && yarn.On(s.r))) yarn.Remove();
+                    var hears = script == null ? hearing() : Hearing.all; deaf = hears != Hearing.all; elsewhere = hears == Hearing.elsewhere;
                     if (!away) win.Raise();     // the taskbar comes forward whenever it is used
                 }
+                // On a screen with a full-screen program there is no pet: it stays on its own side, or hides when there is no other screen.
+                wall.Step(dt, new P2(at.x, at.y), stage, r => Zoom(r) * model.set.size / 100, new P2(follower.pos.x * S, -follower.pos.y * S)); bool shut = wall.now == Wall.State.up; away = elsewhere || wall.now == Wall.State.gone;
+                var goal = shut ? new Native.POINT { x = (int)wall.at.x, y = (int)wall.at.y } : at;
+                if (slow == 0 || shut) { double s2 = Native.Scale(goal); if (s2 != S) { follower.jump(new P2(follower.pos.x * S / s2, follower.pos.y * S / s2)); S = s2; } }     // moved to a screen with another zoom level
+                if (wall.jump is P2 from) follower.jump(new P2(from.x / S, -from.y / S));
+
                 // Something was typed if Windows saw input and the mouse did nothing. No key is ever read.
                 // Windows hides clicks in administrator programs from us, so there the guess would be wrong.
                 var li = new Native.LASTINPUT { size = 8 }; Native.GetLastInputInfo(ref li); bool typed = li.time != lastInput && ears.events == 0; lastInput = li.time;
                 MouseSample m;
                 if (script != null) { scripted += dt; if (!(script(scripted) is MouseSample x)) { done?.Invoke(); return; } m = x; }
+                else if (shut) { m = new MouseSample { p = new P2(goal.x / S, -goal.y / S), hit = wall.hit, volume = said }; said = null; typing = typed = false; }      // clicks belong to the other program
                 else
                 {
                     m = new MouseSample { p = new P2(at.x / S, -at.y / S), left = Down(swapped ? 2 : 1), right = Down(swapped ? 1 : 2), other = Down(4), leftClicks = swapped ? ears.right : ears.left, rightClicks = swapped ? ears.left : ears.right, otherClicks = ears.other, scroll = ears.scroll, volume = said, busy = busy, small = menu, typed = typed };
@@ -123,7 +132,7 @@ sealed class Overlay
                 if (follower.idle < 0.05 || deaf || follower.calm > 30 && follower.anim.act == Act.play) typing = false;     // long over: come back and play
 
                 // The arrow becomes the dot. Asked again now and then, because Windows reloads its pointers when the theme changes.
-                string want = script != null || !model.set.hidePointer || away ? "own" : (model.set.showDot && !typing ? "dot" : "none") + S;
+                string want = script != null || !model.set.hidePointer || away || shut ? "own" : (model.set.showDot && !typing ? "dot" : "none") + S;
                 if (want != pointer || raise > 2) { if (want == "own") SystemPointer.Restore(); else SystemPointer.Replace(want.StartsWith("dot"), S); pointer = want; }
                 if (raise > 2) raise = 0;
 
@@ -161,6 +170,7 @@ sealed class Yarn
     Ball win; double x, y, vx, vy, spin, lx, ly, S = 1; bool grabbed, gone, red;
     const double R = 17;
     public bool Present => win != null;
+    public bool On(Native.RECT r) => x >= r.l && x < r.r && y >= r.t && y < r.b;
     public bool Moving => win != null && (grabbed || M.hypot(vx, vy) > 3);
 
     public void Toss()

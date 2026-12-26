@@ -68,6 +68,24 @@ enum SelfTest {
             check("\(toy.rawValue) moves smoothly", jump < 5 && body < 95, "\(jump) \(body)")
             _ = run(0.1, f) { _, _ in at(560, 500) }; check("drops the \(toy.rawValue) when the mouse moves", f.anim.act != .play); _ = run(0.4, f) { _, _ in at(560, 500) }; check("and it is gone", f.anim.toyShow < 0.02)
         }
+        // Full-screen programs: which screens are taken, and what the pet does about it.
+        do {
+            let one = CGRect(x: 0, y: 0, width: 2560, height: 1440), two = CGRect(x: 2560, y: 0, width: 2560, height: 1440), above = CGRect(x: 0, y: 1440, width: 2560, height: 1440), small = CGRect(x: 500, y: 300, width: 900, height: 700)
+            check("a full-screen program takes its screen, not the other", Stage.taken(one, [.init(r: one, front: true)]) && !Stage.taken(two, [.init(r: one, front: true)]))
+            check("a window in use in front of it brings the pet back", !Stage.taken(one, [.init(r: small, front: true), .init(r: one)]) && Stage.taken(one, [.init(r: small), .init(r: one)]))
+            func trip(_ game: CGRect, _ free: CGRect, _ a: CGPoint, _ b: CGPoint) -> String {
+                let w = Wall(), f = Follower(); f.size = 0.72; let l = [Stage.Screen(r: game, taken: true), Stage.Screen(r: free, taken: false)]; f.jump(to: a); var hits = 0, sounds = 0, inside = 0, slept = false, worst: CGFloat = 0
+                for i in 0..<3600 {
+                    let t = Double(i) / 60, c = t < 1 || t >= 50 ? a : b; w.step(1 / 60, c, l, 0.72, f.pos); if let j = w.jump { f.jump(to: j) }
+                    var m = MouseSample(); m.p = w.now == .up ? w.at : c; m.hit = w.hit; f.step(1 / 60, m); if w.hit != nil { hits += 1 }; if f.cue == .bonk { sounds += 1 }
+                    if !free.contains(f.pos) { inside += 1 }; if f.anim.act == .sleep { slept = true }
+                    if t > 4, t < 50 { worst = max(worst, free.minX - f.pos.x + 32.4, f.pos.x + 32.4 - free.maxX, free.minY - f.pos.y + 5.8, f.pos.y + 61.2 - free.maxY) }
+                }
+                return hits == 1 && sounds == 1 && inside == 0 && slept && worst <= 0 && hypot(f.pos.x - a.x, f.pos.y - a.y) < 40 ? "" : "\(hits) hits, \(sounds) sounds, \(inside) inside, slept \(slept), sticks out \(worst)"
+            }
+            for (n, g, h, a, b) in [("left", one, two, CGPoint(x: 3000, y: 700), CGPoint(x: 1200, y: 700)), ("right", two, one, CGPoint(x: 2000, y: 700), CGPoint(x: 3500, y: 10)), ("above", above, one, CGPoint(x: 900, y: 700), CGPoint(x: 900, y: 2500)), ("below", one, above, CGPoint(x: 900, y: 2200), CGPoint(x: 5, y: 300))] { let why = trip(g, h, a, b); check("runs into a program \(n)", why.isEmpty, why) }
+            let w = Wall(); w.step(0.02, CGPoint(x: 500, y: 500), [.init(r: one, taken: true)], 1, .zero); check("with one screen it goes away", w.now == .gone)
+        }
         f = left(.none); check("no toy, no play", !run(39, f) { _, _ in at(500, 500) }.contains(.play)); f = left(.any); _ = run(18, f) { _, _ in at(500, 500) }; check("surprise picks a real toy", Plaything.real.contains(f.anim.toy) && f.anim.act == .play)
         func cues(_ secs: Double, _ g: (Double, Int) -> MouseSample) -> [Act] { let f = fresh(); var l: [Act] = []; for i in 0..<Int(secs * 60) { f.step(1 / 60, g(Double(i) / 60, i)); if let c = f.cue { l.append(c) } }; return l }
         check("one sound per click", cues(1) { _, i in var m = at(500, 500); m.leftClicks = i == 2 ? 1 : 0; return m } == [.leftPaw])

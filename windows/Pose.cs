@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using static M;
 
-enum Act { idle, walk, run, sit, loading, sleep, wake, leftPaw, rightPaw, bothPaws, drag, fall, purr, stretch, meow, roll, play }
+enum Act { idle, walk, run, sit, loading, sleep, wake, leftPaw, rightPaw, bothPaws, drag, fall, purr, stretch, meow, roll, play, bonk }
 enum EyeMode { open = 0, happy = 1, closed = 2, dizzy = 3 }
 
 static class Acts
@@ -17,6 +17,7 @@ static class Acts
             case Act.bothPaws: return 0.5f;
             case Act.fall: return 2.6f;
             case Act.purr: return 2;
+            case Act.bonk: return 2.8f;
             case Act.stretch: return 1.3f;
             case Act.wake: return 0.9f;
             case Act.meow: return 1.1f;
@@ -80,6 +81,8 @@ sealed partial class Animator
     public Plaything toys = Plaything.yarn, toy = Plaything.yarn;     // what it may play with, and the toy in use
     public float toyTime, toyShow;      // it pops in, and shrinks away when play stops
 
+    public const int Pows = 6; public int pow;      // which of the comic words belongs to this bump
+
     public bool finished => act.Duration() is float d && t >= d;
 
     public void play(Act a, bool restart = false)
@@ -93,6 +96,7 @@ sealed partial class Animator
         else if (a == Act.bothPaws) motion.squash += 2.4f;
         else if (a == Act.stretch || a == Act.wake) motion.squash += 1;
         if (a == Act.meow && (act != Act.meow || finished)) Listen();
+        if (a == Act.bonk) { motion.squash += 3; pow = (pow + 1 + (int)random(0, Pows - 1.001)) % Pows; }      // never the same word twice in a row
         act = a; t = 0;
         if (a == Act.roll) rollAngle = 0;
         if (a == Act.play) toy = toys.Pick();
@@ -118,6 +122,7 @@ sealed partial class Animator
             case Act.walk: case Act.run: case Act.drag: case Act.roll: rate = 34; break;
             case Act.sleep: case Act.sit: case Act.loading: rate = 11; break;
             case Act.play: rate = 24; break;
+            case Act.bonk: if (t < 0.4f) rate = 46; break;
         }
         // Whole-body rotations wrap, so unwind them before blending back.
         if (act != Act.roll && abs(pose.rollY) > PI) { pose.rollY = wrapAngle(pose.rollY); motion.rollY = 0; }
@@ -137,7 +142,7 @@ sealed partial class Animator
             {
                 case Act.sleep: return t > 0.8f ? EyeMode.closed : EyeMode.open;
                 case Act.purr: case Act.meow: return EyeMode.happy;
-                case Act.fall: return EyeMode.dizzy;
+                case Act.fall: case Act.bonk: return EyeMode.dizzy;
                 case Act.play: return toy.Happy(t) ? EyeMode.happy : EyeMode.open;
                 case Act.wake: return t < 0.55f ? EyeMode.closed : EyeMode.open;
                 case Act.stretch: return t > 0.35f && t < 0.95f ? EyeMode.closed : EyeMode.open;
@@ -149,6 +154,13 @@ sealed partial class Animator
     public float spin => act == Act.purr ? smooth(t / 2) * 2 * PI : act == Act.fall ? smooth(t / 0.8f) * 4 * PI : 0;
     float viewSide => cos(heading) <= 0 ? 1 : -1;
 
+    void onBack(ref Pose p) {
+        float k = sin(time * 9) * 1.5f;
+        p.rollX = PI * 0.9f; p.lift = 2;
+        p.hip = new V3(-16, 0, 33); p.chest = new V3(12, 0, 34); p.head = new V3(34, 0, 37); p.headPitch = -0.85f; p.headYaw = 0.35f * viewSide;
+        p.fl = new V3(14 + k, 8, 1); p.fr = new V3(10 - k, -8, 1); p.hl = new V3(-20 - k, 8, 1); p.hr = new V3(-16 + k, -8, 1);
+        p.tailUp = 0; p.tailCurl = 0.02f;
+    }
     V3 foot(float p, float amp, float lift) {
         p = frac(p);
         if (p < 0.55f) { return new V3(amp * (1 - 2 * p / 0.55f), 0, 0); }
@@ -215,12 +227,14 @@ sealed partial class Animator
             if (t < 0.8f) {
                 run(ref p); p.head.z += 4;
             } else if (t < 2.15f) {
-                float k = sin(time * 9) * 1.5f;
-                p.rollX = PI * 0.9f; p.lift = 2;
-                p.hip = new V3(-16, 0, 33); p.chest = new V3(12, 0, 34); p.head = new V3(34, 0, 37); p.headPitch = -0.85f; p.headYaw = 0.35f * viewSide;
-                p.fl = new V3(14 + k, 8, 1); p.fr = new V3(10 - k, -8, 1); p.hl = new V3(-20 - k, 8, 1); p.hr = new V3(-16 + k, -8, 1);
-                p.tailUp = 0; p.tailCurl = 0.02f;
+                onBack(ref p);
             } else { loaf(ref p); p.head.z += 8; }
+        break; case Act.bonk:       // flat against the wall, then down on its back
+            if (t < 0.16f) {
+                p.hip = new V3(-3, 0, 26); p.chest = new V3(9, 0, 42); p.head = new V3(17, 0, 62); p.headPitch = 0.5f; p.squash = 0.14f; p.earBack = 0.9f; p.tailUp = 1.3f;
+                p.fl = new V3(25, 12, 52); p.fr = new V3(25, -12, 52); p.hl = new V3(4, 10, 6); p.hr = new V3(4, -10, 6);
+            } else if (t < 2.35f) onBack(ref p);
+            else { loaf(ref p); p.head.z += 8; }
         break;
         }
 

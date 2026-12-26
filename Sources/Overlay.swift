@@ -60,6 +60,7 @@ final class Overlay: NSObject {
     private var scroll: CGFloat = 0, monitors: [Any] = [], volume: Float?, volumeEvent: Float?, busyUntil: CFTimeInterval = 0, menuOpen = false, observers: [NSObjectProtocol] = []
     private var arrowSig = "", glyphSig = ""
     let yarn = Yarn(), power = PowerLayer()
+    private let wall = Wall(); private var stage: [Stage.Screen] = []
     /// Self-test only: replaces the real mouse.
     var script: ((Double) -> MouseSample?)?
     private var scriptT = 0.0
@@ -125,6 +126,21 @@ final class Overlay: NSObject {
         if let v = SystemVolume.read() { if let o = volume, abs(o - v) > 0.004 { volumeEvent = v }; volume = v }
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
         menuOpen = list.contains { ($0[kCGWindowLayer as String] as? Int) == 101 }
+        // Screens filled by a full-screen program. The list runs from front to back, and its y axis points down from the top of the main screen.
+        let top = NSScreen.screens.first?.frame.maxY ?? 0, front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        func box(_ w: [String: Any]) -> CGRect? { (w[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }.map { CGRect(x: $0.minX, y: top - $0.maxY, width: $0.width, height: $0.height) } }
+        let bars = list.filter { ($0[kCGWindowLayer as String] as? Int) == 24 }.compactMap(box), mine = ProcessInfo.processInfo.processIdentifier; var seenFront = false
+        let panes: [Stage.Pane] = list.compactMap { w in
+            guard (w[kCGWindowLayer as String] as? Int) == 0, let r = box(w), r.width > 40, r.height > 40, (w[kCGWindowAlpha as String] as? Double ?? 1) > 0.05 else { return nil }
+            let pid = w[kCGWindowOwnerPID as String] as? pid_t, first = pid == front && !seenFront; if first { seenFront = true }
+            return Stage.Pane(r: r, ghost: pid == mine, front: first)
+        }
+        stage = NSScreen.screens.map { s in
+            // Beside a camera notch a full-screen program starts below it, exactly like a large window. Only the missing menu bar tells them apart.
+            var r = s.frame; r.size.height -= s.safeAreaInsets.top; let bar = s.safeAreaInsets.top > 0 && bars.contains { s.frame.intersects($0) }
+            return Stage.Screen(r: s.frame, taken: !bar && Stage.taken(r, panes))
+        }
+        if yarn.present, stage.contains(where: { $0.taken && $0.r.contains(yarn.spot) }) { yarn.remove() }
         // Only the arrow is replaced. Text, hand and resize pointers carry meaning, so show those as they are.
         if model.showDot, let c = NSCursor.currentSystem {
             let sig = Self.signature(c)
@@ -150,7 +166,11 @@ final class Overlay: NSObject {
         var m: MouseSample
         if let s = script { scriptT += dt; guard let x = s(scriptT) else { NSApp.terminate(nil); return }; m = x } else { m = sample() }
 
-        if model.hidePointer, script == nil { if tick % 6 == 0 { SystemPointer.hide() } } else { SystemPointer.show() }
+        // On a screen with a full-screen program there is no pet: it stays on its own side, or hides when there is no other screen.
+        if script == nil { wall.step(dt, m.p, stage, CGFloat(model.size) / 100, follower.pos) }
+        let shut = wall.now == .up, gone = wall.now == .gone, real = m.p
+        if shut { if let j = wall.jump { follower.jump(to: j) }; let v = m.volume; m = MouseSample(); m.p = wall.at; m.hit = wall.hit; m.volume = v }      // clicks belong to the other program
+        if model.hidePointer, script == nil, !shut, !gone { if tick % 6 == 0 { SystemPointer.hide() } } else { SystemPointer.show() }
         let k = CGFloat(model.size) / 100
         follower.size = k; follower.allowSleep = model.naps; follower.toy = model.toy
         let wasP = follower.pos
@@ -161,7 +181,8 @@ final class Overlay: NSObject {
         let kc = CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown)
         if kc != keys { keys = kc; if model.hideTyping, script == nil, follower.idle > 0.3 { typingHidden = true } }
         if follower.idle < 0.05 || follower.calm > 30 && follower.anim.act == .play { typingHidden = false }      // the typing is long over: come back and play
-        fade += ((typingHidden ? 0 : 1) - fade) * CGFloat(1 - exp(-10 * dt))
+        if shut { typingHidden = false }
+        fade += ((typingHidden || gone ? 0 : 1) - fade) * CGFloat(1 - exp(-10 * dt))
         win.alphaValue = fade * CGFloat(model.opacity)
 
         let q = k * follower.shrink
@@ -175,10 +196,10 @@ final class Overlay: NSObject {
         cat.render(follower.anim, model.current)
         power.step(dt, model.current, follower, k: q, alpha: win.alphaValue)
 
-        let showDot = model.showDot && model.hidePointer && !typingHidden
+        let showDot = model.showDot && model.hidePointer && !typingHidden && !shut && !gone
         dotWin.alphaValue = showDot ? 1 : 0
         dotWin.setFrameOrigin(CGPoint(x: m.p.x - 48, y: m.p.y - 48))
-        yarn.step(dt, pointer: m.p, held: m.left, catDrag: false)
+        yarn.step(dt, pointer: real, held: m.left, catDrag: false)
 
         // Napping costs next to nothing: drop the frame rate when little is happening.
         let quiet = follower.idle > 1.5 && hypot(follower.pos.x - wasP.x, follower.pos.y - wasP.y) < 0.05 && !yarn.moving && !power.showing && follower.anim.act != .play
@@ -196,6 +217,7 @@ final class Yarn: NSObject {
     private let r: CGFloat = 17
     var moving: Bool { win != nil && (grabbed || hypot(v.dx, v.dy) > 3) }
     var present: Bool { win != nil }
+    var spot: CGPoint { c }
 
     func toss(from p: CGPoint) {
         if win == nil {

@@ -180,6 +180,7 @@ static class Sticker
             case Act.run: y = Math.Abs(Math.Sin(w)) * 16; rot = left * 0.2 + Math.Sin(w) * 0.08; sy = 1 + Math.Abs(Math.Sin(w)) * 0.1; sx = 2 - sy; break;
             case Act.leftPaw: case Act.rightPaw: case Act.bothPaws: { double k = t < 0.07 ? t / 0.07 : Math.Max(0, 1 - (t - 0.07) / 0.3); sy = 1 - 0.25 * k; sx = 1 + 0.2 * k; rot = left * 0.18 * k; break; }
             case Act.fall: rot = t < 0.8 ? t / 0.8 * 4 * Math.PI : Math.PI * 0.5 * left * Math.Min(1, Math.Max(0, (2.6 - t) * 3)); y = t < 0.8 ? 8 : 0; break;
+            case Act.bonk: { double k = Math.Max(0, 1 - t / 0.3); sx = 1 - 0.45 * k; sy = 1 + 0.3 * k; rot = t < 0.16 ? 0 : Math.PI * 0.5 * left * Math.Min(1, Math.Min((t - 0.16) * 6, Math.Max(0, (2.8 - t) * 3))); break; }
             case Act.purr: rot = Math.Sin(T * 12) * 0.12; x = Math.Sin(T * 40) * 0.8; break;
             case Act.roll: rot = a.rollAngle * left; break;
             case Act.sleep: { double k = Math.Min(1, t * 2); sy = 1 - 0.28 * k + Math.Sin(T * 1.6) * 0.03; sx = 1 + 0.14 * k; break; }
@@ -189,7 +190,7 @@ static class Sticker
             case Act.play: rot = left * 0.08 + Math.Sin(T * 8) * 0.1; y = Math.Abs(Math.Sin(T * 4)) * 7; sy = 1 + Math.Sin(T * 8) * 0.05; sx = 2 - sy; break;
             default: sy = 1 + Math.Sin(T * 2.4) * 0.025; sx = 2 - sy; break;
         }
-        const float D = 78; bool spin = a.act == Act.roll || a.act == Act.fall; float foot = spin ? 0.5f : s.imageFile == null ? 0.2f : 0.08f;
+        const float D = 78; bool spin = a.act == Act.roll || a.act == Act.fall || a.act == Act.bonk; float foot = spin ? 0.5f : s.imageFile == null ? 0.2f : 0.08f;
         using (var b = new SolidBrush(Color.FromArgb(33, 0, 0, 0))) g.FillEllipse(b, 122 - 28 * (float)sx, 50, 60 * (float)sx, 16);
         var st = g.Save();
         g.TranslateTransform(120 + (float)x, 58 + (float)y + (spin ? D * 0.42f : 0)); g.RotateTransform((float)(rot * 57.29578)); g.ScaleTransform((float)sx, (float)sy);

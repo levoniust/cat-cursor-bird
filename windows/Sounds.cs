@@ -17,6 +17,7 @@ static class Sounds
             case Act.leftPaw: case Act.bothPaws: return "tap";
             case Act.rightPaw: return "tap2";
             case Act.roll: case Act.purr: case Act.fall: return a.ToString();
+            case Act.bonk: return "fall";
             case Act.meow: return "voice-" + n;
             default: return null;
         }

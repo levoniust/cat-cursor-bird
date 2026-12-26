@@ -75,7 +75,7 @@ final class Powers {
 
         // Tapping lets the power out.
         if let cue, [.leftPaw, .rightPaw, .bothPaws].contains(cue) { burst(paw, k, main, second, big: cue == .bothPaws ? 1.5 : 1, floor: feet.y) }
-        if cue == .meow || cue == .fall { burst(body, k, main, second, big: 1.3, floor: feet.y) }
+        if cue == .meow || cue == .fall || cue == .bonk { burst(body, k, main, second, big: 1.3, floor: feet.y) }
 
         // Standing still, a little of it leaks out now and then.
         if act == .idle || act == .sit, clock > nextIdle {

@@ -104,6 +104,44 @@ static class SelfTest
             }
             Check("no bone is missing from the shader's lists", gone == 0 && looked > 10000, gone + " of " + looked + ", longest " + longest);
         }
+        {   // Full-screen programs: which screens are taken, and what the pet does about it.
+            Native.RECT R(int l, int t, int r, int b) => new Native.RECT { l = l, t = t, r = r, b = b };
+            Native.RECT one = R(0, 0, 2560, 1440), two = R(2560, 0, 5120, 1440); Stage.Pane P(Native.RECT r, bool front = false, bool framed = false, bool ghost = false) => new Stage.Pane { r = r, front = front, framed = framed, ghost = ghost };
+            Check("a borderless game takes its screen, not the other", Stage.Taken(one, new[] { P(one, true) }) && !Stage.Taken(two, new[] { P(one, true) }));
+            Check("it still does while you work on the other screen", Stage.Taken(one, new[] { P(R(3000, 100, 4000, 900), true, true), P(one) }));
+            Check("a maximized window takes nothing", !Stage.Taken(one, new[] { P(R(-8, -8, 2568, 1448), true, true) }) && !Stage.Taken(one, new[] { P(R(0, 0, 2560, 1400), true) }));
+            Check("a window in use in front of a game brings the pet back", !Stage.Taken(one, new[] { P(R(500, 300, 1500, 1000), true, true), P(one) }) && Stage.Taken(one, new[] { P(R(2200, 1200, 2500, 1400), false, true), P(one) }));
+            Check("a covered game takes nothing", !Stage.Taken(one, new[] { P(R(-8, -8, 2568, 1400), false, true), P(one) })); Check("see-through helpers take nothing", !Stage.Taken(one, new[] { P(one, false, false, true) }));
+
+            // Runs the pet with the pointer going from screen two to the game on screen one and back.
+            string Trip(Native.RECT game, Native.RECT free, P2 a, P2 b, out bool ok)
+            {
+                var w = new Wall(); var f = new Follower { size = 0.72 }; var l = new List<Stage.Screen> { new Stage.Screen { r = game, taken = true }, new Stage.Screen { r = free } }; f.jump(new P2(a.x, -a.y)); int hits = 0, inside = 0, sounds = 0; double worst = 0; bool lay = false, slept = false;
+                for (int i = 0; i < 60 * 60; i++)
+                {
+                    double t = i / 60.0; var c = t < 1 ? a : t < 50 ? b : a; w.Step(1 / 60.0, c, l, r => 0.72, new P2(f.pos.x, -f.pos.y)); var to = w.now == Wall.State.up ? w.at : c; if (w.jump is P2 j) f.jump(new P2(j.x, -j.y));
+                    f.step(1 / 60.0, new MouseSample { p = new P2(to.x, -to.y), hit = w.hit }); if (w.hit != null) hits++; if (f.cue == Act.bonk) sounds++; double x = f.pos.x, y = -f.pos.y; if (x < free.l || x > free.r || y < free.t || y > free.b) inside++; lay |= f.anim.act == Act.bonk; slept |= f.anim.act == Act.sleep;
+                    if (t > 4 && t < 50) worst = Math.Max(worst, Math.Max(Math.Max(free.l - (x - 45 * 0.72), x + 45 * 0.72 - free.r), Math.Max(free.t - (y - 85 * 0.72), y + 8 * 0.72 - free.b)));
+                }
+                ok = hits == 1 && sounds == 1 && inside == 0 && lay && slept && worst <= 0 && M.hypot(f.pos.x - a.x, -f.pos.y - a.y) < 40; return $"{hits} hits, {sounds} sounds, {inside} pictures inside the game, sticks out {worst:0.0}, slept {slept}, ends {M.hypot(f.pos.x - a.x, -f.pos.y - a.y):0} away";
+            }
+            var below = R(0, 1440, 2560, 2880);
+            string why = Trip(one, two, new P2(3000, 700), new P2(1200, 700), out bool fine); Check("runs into a game on the left", fine, why); why = Trip(two, one, new P2(2000, 700), new P2(3500, 1430), out fine); Check("runs into a game on the right", fine, why);
+            why = Trip(one, below, new P2(900, 2000), new P2(900, 300), out fine); Check("runs into a game above", fine, why); why = Trip(below, one, new P2(900, 700), new P2(5, 2500), out fine); Check("runs into a game below", fine, why);
+            {
+                var w = new Wall(); var l = new List<Stage.Screen> { new Stage.Screen { r = one } }; w.Step(0.02, new P2(500, 500), l, r => 1, new P2(500, 500)); bool open = w.now == Wall.State.open; l[0] = new Stage.Screen { r = one, taken = true }; w.Step(0.02, new P2(500, 500), l, r => 1, new P2(500, 500)); Check("with one screen it goes away", open && w.now == Wall.State.gone);
+                l.Add(new Stage.Screen { r = two }); w = new Wall(); w.Step(0.02, new P2(500, 500), l, r => 1, new P2(500, 500)); Check("a game that opens on top of it throws it onto the other screen", w.now == Wall.State.up && w.jump is P2 j && j.x > two.l && j.x < two.r);
+            }
+            // Every comic word fits in the picture, in every language, and no word comes twice in a row.
+            var bird = new Animator(); int last = -1, twice = 0; var all = new HashSet<int>(); for (int i = 0; i < 200; i++) { bird.play(Act.bonk, true); if (bird.pow == last) twice++; last = bird.pow; all.Add(last); } Check("the comic words change", twice == 0 && all.Count == Animator.Pows, twice + " " + all.Count);
+            var cut = new List<string>(); string spoke = Lang.Now.id;
+            foreach (var lang in Lang.All.Where(x => x.file == null)) { Lang.Use(lang.id); foreach (float h in new[] { 0, 1.57f, 3.14f, -1.57f }) for (int n = 0; n < Animator.Pows; n++) foreach (float t in new[] { 0.09f, 0.6f }) using (var c = new Surface(240, 220))
+                {
+                    var a = new Animator { heading = h }; a.play(Act.bonk); a.pow = n; a.t = t; c.Clear(); using (var g = Graphics.FromImage(c.bmp)) { Effects.Setup(g, 220, 1); Effects.Draw(g, a, Rig.Build(a.pose, Style.Builtins[0], h, a.eyes, -1, 0), Style.Builtins[0]); }
+                    bool edge = false; for (int x = 0; x < 240; x++) edge |= c.bmp.GetPixel(x, 0).A > 0 || c.bmp.GetPixel(x, 219).A > 0; for (int y = 0; y < 220; y++) edge |= c.bmp.GetPixel(0, y).A > 0 || c.bmp.GetPixel(239, y).A > 0; if (edge) cut.Add($"{lang.id} {n + 1} {h} {t}");
+                } }
+            Lang.Use(spoke); Check("every comic word fits", cut.Count == 0, string.Join(", ", cut.Take(6)));
+        }
         {   // Every setting in the editor must do something to the bird, and it copies the other pets now and then.
             var plain = Style.Builtins.First(x => x.animal == Animal.bird); var a = new Animator { bird = true }; a.play(Act.meow); a.seek(0.4f);
             string Shape(Style look) => string.Join(" ", Rig.Build(a.pose, look, -2.3f, a.eyes, -1, a.time).prims.SelectMany(q => new[] { q.a.x, q.a.y, q.a.w, q.b.x, q.b.y, q.b.w }).Select(x => x.ToString("F2")));

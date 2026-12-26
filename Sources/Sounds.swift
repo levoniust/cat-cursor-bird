@@ -10,6 +10,7 @@ final class Sounds {
         case .leftPaw, .bothPaws: return "tap"
         case .rightPaw: return "tap2"
         case .roll, .purr, .fall: return a.rawValue
+        case .bonk: return "fall"
         case .meow: return "voice-\(animal.rawValue)"
         default: return nil
         }

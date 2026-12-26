@@ -22,7 +22,7 @@ static class Effects
     }
     static readonly System.Collections.Generic.Dictionary<string, FontFamily> fonts = new System.Collections.Generic.Dictionary<string, FontFamily>();
 
-    public static bool Active(Animator a) => a.toyShow > 0.02f || a.act == Act.leftPaw || a.act == Act.rightPaw || a.act == Act.bothPaws || a.act == Act.sleep || a.act == Act.meow || a.act == Act.purr || a.act == Act.fall;
+    public static bool Active(Animator a) => a.toyShow > 0.02f || a.act == Act.leftPaw || a.act == Act.rightPaw || a.act == Act.bothPaws || a.act == Act.sleep || a.act == Act.meow || a.act == Act.purr || a.act == Act.fall || a.act == Act.bonk;
 
     /// Sets up `g` so that canvas units, y up, land on the picture.
     public static void Setup(Graphics g, int h, float scale, float ox = 0, float oy = 0)
@@ -88,9 +88,9 @@ static class Effects
                     }
                 break;
             }
-            case Act.fall when t > 0.8f:
+            case Act.fall when t > 0.8f: case Act.bonk:
             {
-                double fade = Math.Min(1, (t - 0.8) * 5) * Math.Min(1, Math.Max(0, (2.6 - t) * 4));
+                bool wall = a.act == Act.bonk; if (wall) Pow(g, a, t); double fade = wall ? Math.Min(1, (t - 1.1) * 4) * Math.Min(1, (2.8 - t) * 4) : Math.Min(1, (t - 0.8) * 5) * Math.Min(1, Math.Max(0, (2.6 - t) * 4)); if (fade <= 0) break;
                 for (int i = 0; i < 5; i++) { double q = i / 5.0 * 2 * Math.PI + t * 4; Star(g, hx + Cos(q) * 23, hy + 27 + Sin(q) * 7, 4.2f - Sin(q), Fade(accent, fade), Fade(White, fade)); }
                 break;
             }
@@ -103,6 +103,22 @@ static class Effects
             Line(g, pts, col, 1.3f, null);
             using (var p = new Pen(col, 0.7f)) foreach (var q in pts) { g.FillEllipse(Brushes.White, q.X - 1.5f, q.Y - 1.5f, 3, 3); g.DrawEllipse(p, q.X - 1.5f, q.Y - 1.5f, 3, 3); }
         }
+    }
+
+    /// The comic burst when it runs into a wall. Every word has its own shape of star.
+    static void Pow(Graphics g, Animator a, float t)
+    {
+        float grow = Math.Min(1, t / 0.09f), end = Math.Max(0, (t - 1.15f) / 0.2f), size = (t < 0.09f ? 0.3f + 0.9f * grow : 1 + 0.2f * Math.Max(0, 1 - (t - 0.09f) / 0.12f)) * (1 - 0.5f * end), al = 1 - end; if (al <= 0) return;
+        string say = Lang.L("pow." + (a.pow + 1)); int n = 11 + a.pow % 3 * 2; float font = 23, w = Math.Min(Width(say, font), 130), rx = w / 2 + 25, ry = 34, y0 = 156;
+        float x0 = Math.Min(Math.Max(120 + Cos(a.heading) * 26, rx * 1.12f + 3), Rig.CanvasW - rx * 1.12f - 3); var st = g.Save(); g.TranslateTransform(x0, y0); g.RotateTransform((a.pow % 2 == 0 ? 7 : -7) + Sin(t * 30) * 2 * Math.Max(0, 1 - t * 2)); g.ScaleTransform(size, size);
+        GraphicsPath Burst(float k)
+        {
+            var p = new GraphicsPath(); p.AddPolygon(Enumerable.Range(0, 2 * n).Select(i => { double q = i * Math.PI / n + 0.3 + a.pow; float r = (i % 2 == 0 ? 1 + 0.12f * Sin(i * 2.7 + a.pow * 1.9) : 0.7f) * k; return new PointF(Cos(q) * rx * r, Sin(q) * ry * r); }).ToArray()); return p;
+        }
+        using (var p = Burst(1)) { using (var q = Round(Fade(White, al), 7)) g.DrawPath(q, p); using (var q = Round(Grey(0.04, al), 3)) g.DrawPath(q, p); using (var b = new SolidBrush(Fade(Style.Rgb("FFD52E"), al))) g.FillPath(b, p); }
+        using (var p = Burst(0.8f)) using (var b = new SolidBrush(Fade(Style.Rgb("FFF3A6"), al))) g.FillPath(b, p);
+        float fit = Math.Min(1, 130 / Math.Max(1, Width(say, font)));
+        Text(g, say, 1.3f, -1.5f, font * fit, Grey(0.04, al), Color.FromArgb(10, 10, 10), 0.03f); Text(g, say, 0, 0, font * fit, Fade(Style.Rgb(a.pow % 3 == 1 ? "F2571B" : "E0252F"), al), Color.FromArgb(10, 10, 10), 0.03f); g.Restore(st);
     }
 
     static Pen Round(Color c, float w) => new Pen(c, w) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };

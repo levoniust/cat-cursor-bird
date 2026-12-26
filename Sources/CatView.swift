@@ -56,6 +56,7 @@ final class CatView: NSView {
         case .run: y = abs(sin(w)) * 16; rot = left * 0.2 + sin(w) * 0.08; sy = 1 + abs(sin(w)) * 0.1; sx = 2 - sy
         case .leftPaw, .rightPaw, .bothPaws: let k = t < 0.07 ? t / 0.07 : max(0, 1 - (t - 0.07) / 0.3); sy = 1 - 0.25 * k; sx = 1 + 0.2 * k; rot = left * 0.18 * k
         case .fall: rot = t < 0.8 ? t / 0.8 * 4 * .pi : .pi * 0.5 * left * min(1, max(0, (2.6 - t) * 3)); y = t < 0.8 ? 8 : 0
+        case .bonk: let k = max(0, 1 - t / 0.3); sx = 1 - 0.45 * k; sy = 1 + 0.3 * k; rot = t < 0.16 ? 0 : .pi * 0.5 * left * min(1, (t - 0.16) * 6, max(0, (2.8 - t) * 3))
         case .purr: rot = sin(T * 12) * 0.12; x = sin(T * 40) * 0.8
         case .roll: rot = CGFloat(a.rollAngle) * left
         case .sleep: let k = min(1, t * 2); sy = 1 - 0.28 * k + sin(T * 1.6) * 0.03; sx = 1 + 0.14 * k
@@ -68,7 +69,7 @@ final class CatView: NSView {
         let D: CGFloat = 78 * u
         stickerShadow.path = CGPath(ellipseIn: CGRect(x: 122 * u - 28 * u * sx, y: 50 * u, width: 60 * u * sx, height: 16 * u), transform: nil)
         sticker.bounds = CGRect(x: 0, y: 0, width: D, height: D)
-        let spin = a.act == .roll || a.act == .fall
+        let spin = a.act == .roll || a.act == .fall || a.act == .bonk
         sticker.anchorPoint = CGPoint(x: 0.5, y: spin ? 0.5 : (s.imageFile == nil ? 0.2 : 0.08))
         sticker.position = CGPoint(x: (120 + x) * u, y: (58 + y) * u + (spin ? D * 0.42 : 0))
         sticker.transform = CATransform3DScale(CATransform3DMakeRotation(rot, 0, 0, 1), sx, sy, 1)

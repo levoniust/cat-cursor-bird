@@ -11,7 +11,7 @@ func frac(_ x: Float) -> Float { x - floor(x) }
 func wrapAngle(_ a: Float) -> Float { var x = a.truncatingRemainder(dividingBy: 2 * .pi); if x > .pi { x -= 2 * .pi }; if x < -.pi { x += 2 * .pi }; return x }
 
 enum Act: String, CaseIterable, Identifiable {
-    case idle, walk, run, sit, loading, sleep, wake, leftPaw, rightPaw, bothPaws, drag, fall, purr, stretch, meow, roll, play
+    case idle, walk, run, sit, loading, sleep, wake, leftPaw, rightPaw, bothPaws, drag, fall, purr, stretch, meow, roll, play, bonk
     var id: String { rawValue }
     var label: String {
         L("move.\(rawValue)")
@@ -23,6 +23,7 @@ enum Act: String, CaseIterable, Identifiable {
         case .bothPaws: return 0.5
         case .fall: return 2.6
         case .purr: return 2.0
+        case .bonk: return 2.8
         case .stretch: return 1.3
         case .wake: return 0.9
         case .meow: return 1.1
@@ -100,6 +101,9 @@ final class Animator {
     var toys = Plaything.yarn        // what it may play with
     private(set) var toy = Plaything.yarn, toyTime: Float = 0, toyShow: Float = 0      // the toy in use; it pops in, and shrinks away when play stops
 
+    static let pows = 6
+    var pow = 0                      // which of the comic words belongs to this bump
+
     var finished: Bool { act.duration.map { t >= $0 } ?? false }
 
     func play(_ a: Act, restart: Bool = false) {
@@ -112,12 +116,14 @@ final class Animator {
         case (_, .meow), (_, .purr): motion.squash += 1.8
         case (_, .bothPaws): motion.squash += 2.4
         case (_, .stretch), (_, .wake): motion.squash += 1
+        case (_, .bonk): motion.squash += 3
         default: break
         }
         if a == .meow, act != .meow || finished {
             let heard: [Animal] = [.cat, .dog, .fox, .bunny, .bear]
             calls += 1; echo = bird && calls % 3 == 0 ? heard[(calls / 3 - 1) % heard.count] : nil
         }
+        if a == .bonk { pow = (pow + .random(in: 1..<Self.pows)) % Self.pows }      // never the same word twice in a row
         act = a; t = 0
         if a == .play { toy = toys.pick }
         if a == .roll { rollAngle = 0 }
@@ -144,6 +150,7 @@ final class Animator {
         case .walk, .run, .drag, .roll: rate = 34
         case .sleep, .sit, .loading: rate = 11
         case .play: rate = 24
+        case .bonk where t < 0.4: rate = 46
         default: rate = 19
         }
         // Whole-body rotations wrap, so unwind them before blending back.
@@ -162,7 +169,7 @@ final class Animator {
         case .sleep: return t > 0.8 ? .closed : .open
         case .purr, .meow: return .happy
         case .play: return toy.happy(t) ? .happy : .open
-        case .fall: return .dizzy
+        case .fall, .bonk: return .dizzy
         case .wake: return t < 0.55 ? .closed : .open
         case .stretch: return t > 0.35 && t < 0.95 ? .closed : .open
         default: return .open
@@ -244,12 +251,13 @@ final class Animator {
             if t < 0.8 {
                 run(&p); p.head.z += 4
             } else if t < 2.15 {
-                let k = sin(time * 9) * 1.5
-                p.rollX = .pi * 0.9; p.lift = 2
-                p.hip = V3(-16, 0, 33); p.chest = V3(12, 0, 34); p.head = V3(34, 0, 37); p.headPitch = -0.85; p.headYaw = 0.35 * viewSide
-                p.fl = V3(14 + k, 8, 1); p.fr = V3(10 - k, -8, 1); p.hl = V3(-20 - k, 8, 1); p.hr = V3(-16 + k, -8, 1)
-                p.tailUp = 0; p.tailCurl = 0.02
+                onBack(&p)
             } else { loaf(&p); p.head.z += 8 }
+        case .bonk:         // flat against the wall, then down on its back
+            if t < 0.16 {
+                p.hip = V3(-3, 0, 26); p.chest = V3(9, 0, 42); p.head = V3(17, 0, 62); p.headPitch = 0.5; p.squash = 0.14; p.earBack = 0.9; p.tailUp = 1.3
+                p.fl = V3(25, 12, 52); p.fr = V3(25, -12, 52); p.hl = V3(4, 10, 6); p.hr = V3(4, -10, 6)
+            } else if t < 2.35 { onBack(&p) } else { loaf(&p); p.head.z += 8 }
         }
 
         switch act {
@@ -302,6 +310,13 @@ final class Animator {
         p.fl = V3(12, 5, 5); p.fr = V3(12, -5, 5); p.hl = V3(5, 11, 5); p.hr = V3(5, -11, 5)
         p.tailBase = V3(-13, 0, -10); p.tailUp = -0.1; p.tailCurl = 0.07 + max(0, sin(time * 1.3)) * 0.09
         p.tailSide = 0.85 + sin(time * 0.9) * 0.12; p.tailSideCurl = 0.25 + sin(time * 0.9 - 0.8) * 0.07; p.tailWave = 0
+    }
+    private func onBack(_ p: inout Pose) {
+        let k = sin(time * 9) * 1.5
+        p.rollX = .pi * 0.9; p.lift = 2
+        p.hip = V3(-16, 0, 33); p.chest = V3(12, 0, 34); p.head = V3(34, 0, 37); p.headPitch = -0.85; p.headYaw = 0.35 * viewSide
+        p.fl = V3(14 + k, 8, 1); p.fr = V3(10 - k, -8, 1); p.hl = V3(-20 - k, 8, 1); p.hr = V3(-16 + k, -8, 1)
+        p.tailUp = 0; p.tailCurl = 0.02
     }
     private func loaf(_ p: inout Pose) {
         let b = sin(time * 1.6)

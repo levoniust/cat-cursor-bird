@@ -63,6 +63,9 @@ extension Animator {
             p.headPitch = -0.7; p.tuck = 1; p.tailBase = V3(-12, 0, -4); p.tailUp = -1.15; p.rollY = rollAngle
         case .fall:
             if t < 0.8 { fly(&p, time * 34); p.lift = 10 } else if t < 2.15 { onItsBack(&p, sin(time * 9) * 2.5) } else { ball(&p) }
+        case .bonk:         // wings spread flat on the wall, then down on its back
+            if t < 0.16 { p.hip = V3(2, 0, 25); p.chest = V3(9, 0, 38); p.head = V3(13, 0, 58); p.headPitch = 0.55; p.squash = 0.14; p.wing = 1; p.flap = 0.75; p.fl = V3(15, 8, 14); p.fr = V3(15, -8, 14) }
+            else if t < 2.35 { onItsBack(&p, sin(time * 9) * 2.5) } else { ball(&p) }
         case .leftPaw:      // a peck
             if t < 0.07 { p.squash = 0.07; p.head = V3(3, 0, 62); p.headPitch = 0.3; p.chest = V3(0, 0, 38) }
             else if t < 0.3 { peck(&p, 33); p.squash = -0.05 }

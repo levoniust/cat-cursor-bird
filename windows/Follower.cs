@@ -14,6 +14,7 @@ struct MouseSample
     public double scroll;
     public float? volume;                               // set when the volume just changed
     public bool busy, small, typed;
+    public float? hit;                                  // it just ran into a wall, facing this way
 }
 
 /// Decides what the cat does and where it stands. Position is the cat's feet.
@@ -68,8 +69,8 @@ sealed class Follower
             wanted = (float)Math.Atan2(py / 0.62, px);
         }
         // Settle facing the viewer, so the body never hides what the pointer is on for long.
-        else if (idle > 0.35 && !m.left && act != Act.fall && act != Act.purr) wanted = cos(wanted) <= 0 ? -2.35f : -0.8f;
-        bool locked = (act == Act.fall || act == Act.purr) && !anim.finished;
+        else if (idle > 0.35 && !m.left && act != Act.fall && act != Act.purr && act != Act.bonk) wanted = cos(wanted) <= 0 ? -2.35f : -0.8f;
+        bool locked = (act == Act.fall || act == Act.purr || act == Act.bonk) && !anim.finished;
         if (!locked)
         {
             float turn = wrapAngle(wanted - anim.heading);
@@ -84,7 +85,7 @@ sealed class Follower
         double ex = m.p.x - g.x * k - pos.x, ey = m.p.y - (g.y * k - 1) - pos.y, err = hypot(ex, ey), speed = 0;
         gap = dist;
         // Busy spinning or purring: stay put, but glide along if the pointer leaves.
-        double pullIn = locked ? Math.Max(0, 1 - 90 / Math.Max(err, 1)) : 1;
+        double pullIn = locked && act != Act.bonk ? Math.Max(0, 1 - 90 / Math.Max(err, 1)) : 1;
         if (pullIn > 0)
         {
             double f = (1 - Math.Exp(-(m.left ? 22.0 : 11.0) * dt)) * pullIn;
@@ -101,7 +102,8 @@ sealed class Follower
         scrollIdle = m.scroll != 0 ? 0 : scrollIdle + dt;
         bool moving = unit > 26 || err > 9 * k;
         void Hit(Act a) { anim.play(a, true); cue = a; }
-        if (shake is Act s)
+        if (m.hit is float wall) { anim.heading = wanted = wall; reversals.Clear(); Hit(Act.bonk); }
+        else if (shake is Act s)
         {
             if (s == Act.fall) { anim.heading = cos(anim.heading) <= 0 ? -2.75f : -0.4f; wanted = anim.heading; }
             Hit(s);
@@ -115,7 +117,7 @@ sealed class Follower
             anim.loudness = v; bool again = act == Act.meow; Hit(Act.meow);
             if (again) anim.step(0.13f);        // already talking: skip the pop-in
         }
-        else if (act.Duration() != null && !anim.finished && !(moving && (act == Act.stretch || act == Act.wake) && dist > 70 * k)) { }
+        else if (act.Duration() != null && !anim.finished && !(moving && (act == Act.stretch || act == Act.wake || act == Act.bonk && anim.t > 0.6f) && dist > 70 * k)) { }
         else if (scrollIdle < 0.32 && (Math.Abs(m.scroll) > 0 || act == Act.roll)) { if (act != Act.roll) cue = Act.roll; anim.play(Act.roll); }
         else if (moving)
         {

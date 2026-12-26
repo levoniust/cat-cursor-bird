@@ -5,7 +5,7 @@ enum Effects {
     static func active(_ a: Animator) -> Bool {
         if a.toyShow > 0.02 { return true }
         switch a.act {
-        case .leftPaw, .rightPaw, .bothPaws, .sleep, .meow, .purr, .fall: return true
+        case .leftPaw, .rightPaw, .bothPaws, .sleep, .meow, .purr, .fall, .bonk: return true
         default: return false
         }
     }
@@ -62,8 +62,9 @@ enum Effects {
                 q.move(to: CGPoint(x: x, y: 82)); q.addQuadCurve(to: CGPoint(x: x, y: 104), control: CGPoint(x: x + side * 5, y: 93))
                 c.addPath(q); c.setStrokeColor(NSColor(white: 0.45, alpha: i == 0 ? 0.75 : 0.35).cgColor); c.setLineWidth(1.6); c.strokePath()
             } }
-        case .fall where t > 0.8:
-            let fade = min(1, (t - 0.8) * 5) * min(1, max(0, (2.6 - t) * 4))
+        case .bonk, .fall where t > 0.8:
+            let wall = a.act == .bonk; if wall { pow(c, a, t) }
+            let fade = wall ? min(1, (t - 1.1) * 4) * min(1, (2.8 - t) * 4) : min(1, (t - 0.8) * 5) * min(1, max(0, (2.6 - t) * 4)); if fade <= 0 { break }
             for i in 0..<5 {
                 let g = CGFloat(i) / 5 * 2 * .pi + t * 4
                 star(c, CGPoint(x: head.x + cos(g) * 23, y: head.y + 27 + sin(g) * 7), 4.2 + sin(g) * -1, accent.withAlphaComponent(fade), white.withAlphaComponent(fade))
@@ -78,6 +79,24 @@ enum Effects {
                 for p in pts { let r: CGFloat = 1.5; c.setFillColor(.white); c.fillEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)); c.setStrokeColor(col.cgColor); c.setLineWidth(0.7); c.strokeEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)) }
             }
         }
+    }
+
+    /// The comic burst when it runs into a wall. Every word has its own shape of star.
+    private static func pow(_ c: CGContext, _ a: Animator, _ t: CGFloat) {
+        let grow = min(1, t / 0.09), end = max(0, (t - 1.15) / 0.2), pop = t < 0.09 ? 0.3 + 0.9 * grow : 1 + 0.2 * max(0, 1 - (t - 0.09) / 0.12), size = pop * (1 - 0.5 * end), al = 1 - end; if al <= 0 { return }
+        let say = L("pow.\(a.pow + 1)"), n = 11 + a.pow % 3 * 2, wide = (say as NSString).size(withAttributes: [.font: bubbleFont(23, say)]).width, w = min(wide, 130), rx = w / 2 + 25, ry: CGFloat = 34, seed = Double(a.pow)
+        let x0 = min(max(120 + CGFloat(cos(a.heading)) * 26, rx * 1.12 + 3), CGFloat(canvasW) - rx * 1.12 - 3), turn: CGFloat = (a.pow % 2 == 0 ? 7 : -7) + sin(t * 30) * 2 * max(0, 1 - t * 2)
+        func burst(_ k: CGFloat) -> CGPath {
+            let p = CGMutablePath()
+            for i in 0..<2 * n { let q = Double(i) * .pi / Double(n) + 0.3 + seed, r = CGFloat(i % 2 == 0 ? 1 + 0.12 * sin(Double(i) * 2.7 + seed * 1.9) : 0.7) * k, o = CGPoint(x: CGFloat(cos(q)) * rx * r, y: CGFloat(sin(q)) * ry * r); i == 0 ? p.move(to: o) : p.addLine(to: o) }
+            p.closeSubpath(); return p
+        }
+        c.saveGState(); c.setAlpha(al); c.translateBy(x: x0, y: 156); c.rotate(by: turn * .pi / 180); c.scaleBy(x: size, y: size)
+        let ink = NSColor(white: 0.04, alpha: 1), star = burst(1)
+        c.addPath(star); c.setStrokeColor(NSColor(hex: "FAFAF7").cgColor); c.setLineWidth(7); c.strokePath(); c.addPath(star); c.setStrokeColor(ink.cgColor); c.setLineWidth(3); c.strokePath()
+        c.addPath(star); c.setFillColor(NSColor(hex: "FFD52E").cgColor); c.fillPath(); c.addPath(burst(0.8)); c.setFillColor(NSColor(hex: "FFF3A6").cgColor); c.fillPath()
+        let font = 23 * min(1, 130 / max(1, wide)); text(c, say, at: CGPoint(x: 1.3, y: -1.5), size: font, color: ink, halo: ink, tilt: 0.03); text(c, say, at: .zero, size: font, color: NSColor(hex: a.pow % 3 == 1 ? "F2571B" : "E0252F"), halo: ink, tilt: 0.03)
+        c.restoreGState()
     }
 
     private static func line(_ c: CGContext, _ p: [CGPoint], _ col: NSColor, _ w: CGFloat, halo: NSColor?) {
