@@ -128,6 +128,12 @@ float4 shade(float2 at) {
         float2 gy = float2(1, 2.1); float ds = cone(p * gy, q.sh.xy * gy, q.sh.zw * gy, q.a.w * .85, q.b.w * .85);
         S = smin(S, ds, 6); if (part == 7) contact = min(contact, ds);
     }
+    float inside = cover(D, aa), ow = u.p1.y, rim = cover(D - ow, aa);
+    float shadow = u.p3.x * (.85 * smoothstep(9.0, -12.0, S) + .75 * smoothstep(8.0, -5.0, contact));
+    float halo = .10 * smoothstep(ow + 3.5, ow, D);                             // keeps the white edge readable on white pages
+    float4 c = float4(0, 0, 0, max(shadow, halo));
+    c = c * (1 - rim) + float4(u.outline.rgb, 1) * rim;
+    if (D > aa) return c;                                                       // outside the outline: no colour to work out
     if (best < -9e3) { win = near; wt = nt; }
     Prim w = pr[win];
     int part = int(w.info.x), pat = int(u.p1.x);
@@ -265,11 +271,6 @@ float4 shade(float2 at) {
         col = lerp(col, nc, cover((length(g / float2(w2, h2)) - 1) * h2, aa / u.headC.w));
     }
 
-    float inside = cover(D, aa), ow = u.p1.y, rim = cover(D - ow, aa);
-    float shadow = u.p3.x * (.85 * smoothstep(9.0, -12.0, S) + .75 * smoothstep(8.0, -5.0, contact));
-    float halo = .10 * smoothstep(ow + 3.5, ow, D);                             // keeps the white edge readable on white pages
-    float4 c = float4(0, 0, 0, max(shadow, halo));
-    c = c * (1 - rim) + float4(u.outline.rgb, 1) * rim;
     c = c * (1 - inside) + float4(col, 1) * inside;
     return c;
 }
@@ -277,5 +278,7 @@ float4 shade(float2 at) {
 float4 fs(float4 pos : SV_Position) : SV_Target {
     float4 c = shade(pos.xy); float3 e = fwidth(c.rgb);
     if (max(e.x, max(e.y, e.z)) < .06) return c;
-    return (shade(pos.xy + float2(-.125, -.375)) + shade(pos.xy + float2(.375, -.125)) + shade(pos.xy + float2(-.375, .125)) + shade(pos.xy + float2(.125, .375))) * .25;
+    float4 sum = 0;      // a loop, because written out four times it takes the compiler four times as long
+    [loop] for (int i = 0; i < 4; i++) sum += shade(pos.xy + (i == 0 ? float2(-.125, -.375) : i == 1 ? float2(.375, -.125) : i == 2 ? float2(-.375, .125) : float2(.125, .375)));
+    return sum * .25;
 }
