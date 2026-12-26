@@ -122,8 +122,8 @@ enum SelfTest {
         }
         // Heroes
         check("six heroes", Style.builtins.filter { $0.power != .none }.count == 6)
-        let robin = Style.builtins.first { $0.id == "robin" }
-        check("robin is a bird that squawks", robin?.animal == .bird && robin?.word == "SQUAWK!" && Animal.bird.word == "SQUAWK!")
+        let conure = Style.builtins.first { $0.id == "conure" }
+        check("conure is a bird that squawks", conure?.animal == .bird && conure?.word == "SQUAWK!" && Animal.bird.word == "SQUAWK!")
         let old = #"{"pattern":1,"name":"Old","accent":"E5B437","accessory":"collar","fluff":1,"outline":"FAFAF7","ears":1,"word":"MEOW!","head":1,"emoji":"🐸","pupil":"15181C","eye":"F2D24B","accessoryColor":"D8392F","animal":"cat","eyeSize":1,"outlineWidth":1,"fur2":"59626F","pupilSize":0.8,"inner":"C8A3A6","nose":true,"chub":1,"tail":1,"id":"OLD","fur":"8E97A3"}"#
         check("styles saved before heroes still open", (try? JSONDecoder().decode(Style.self, from: Data(old.utf8)))?.power == Power.none)
         for s in Style.builtins {

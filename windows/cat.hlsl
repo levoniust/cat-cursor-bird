@@ -107,6 +107,12 @@ float4 shade(float2 at) {
     else if (part == 11) col = float3(.985, .98, .96) * lerp(.9, 1.0, clamp(nrm.y + .8, 0.0, 1.0));
     else if (part == 13) col = u.acc.rgb;
     else if (part == 14) col = lerp(u.fur.rgb, u.fur2.rgb, smoothstep(0.55, 0.8, T) * 0.7 + 0.1);
+    if (u.p3.z == 5 && part != 13) {
+        if (part == 2) col = lerp(u.inner.rgb, lerp(u.fur.rgb, u.fur2.rgb, 0.55), smoothstep(0.15, 0.65, uu));
+        else if (part == 0 || part == 1) col = lerp(u.fur.rgb, lerp(u.fur2.rgb, u.inner.rgb, clamp(-dorsal, 0.0, 1.0)), 1.0 - smoothstep(-0.4, 0.4, dorsal));
+        else if (part == 14 || part == 9) col = u.fur.rgb;
+        else if (part >= 3 && part <= 7) col = float3(0.85, 0.72, 0.70);
+    }
     if (part == 11 && u.p2.z < 5 && u.p3.w == 1) col = float3(.95, .75, .25) * lerp(.8, 1.05, clamp(nrm.y + .7, 0.0, 1.0));
 
     // Gently darker towards the ground, which gives light coats some volume

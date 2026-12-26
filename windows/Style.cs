@@ -43,7 +43,7 @@ sealed class Style
         new Style { id = "bunny", name = "Bunny", animal = Animal.bunny, fur = "FFF9F3", fur2 = "F3DCD3", eye = "3A2B2B", pupil = "241919", pupilSize = 0.9f, outline = "D9C6BF", inner = "F6B8BE", nose = true, accent = "F08CA0", word = "SQUEAK!" },
         new Style { id = "bear", name = "Bear", animal = Animal.bear, fur = "8A5A3A", fur2 = "D9B48C", eye = "20130C", pupil = "160C07", pupilSize = 0.9f, eyeSize = 0.8f, inner = "D9B48C", nose = true, chub = 1.18f, word = "ROAR!" },
         new Style { id = "puppy", name = "Puppy", animal = Animal.dog, pattern = Pattern.patches, fur = "FFF4E2", fur2 = "A86A3D", eye = "2A1B12", pupil = "1B110B", pupilSize = 0.9f, outline = "CDB79C", inner = "A86A3D", nose = true, accessory = Accessory.collar, accessoryColor = "3E8EDE", word = "WOOF!" },
-        new Style { id = "robin", name = "Robin", animal = Animal.bird, pattern = Pattern.patches, fur = "2F5D8A", fur2 = "D64545", eye = "FFFFFF", pupil = "101010", pupilSize = 0.75f, outline = "E8E0D0", inner = "F2C9A0", accent = "F2A541", accessoryColor = "F2A541", word = "SQUAWK!" },
+        new Style { id = "conure", name = "Conure", animal = Animal.bird, fur = "4F7D33", fur2 = "FFD23F", eye = "FFFFFF", pupil = "0A0806", pupilSize = 0.55f, outline = "EDE6D6", inner = "EFA66B", accent = "FFD23F", accessoryColor = "D9CFC2", head = 1.15f, tail = 1.25f, word = "SQUAWK!" },
         new Style { id = "santa", name = "Santa Paws", accessory = Accessory.santa },
         new Style { id = "frog", name = "Emoji", animal = Animal.picture, word = "RIBBIT!" },
     };
