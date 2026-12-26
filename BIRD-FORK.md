@@ -12,7 +12,7 @@ Fork of [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor) 
 ## Verification
 
 - Linux (Powerhouse): `python3 Languages/check.py` passes; all five language files parse; `voice-bird.wav` is mono 16-bit 48 kHz, 0.6 s.
-- Windows: the repo's GitHub Actions workflow (`windows.yml`) builds `net48` and runs `--logictest` on `windows-latest` on every push to `main` touching `windows/**`, `Sounds/**` or `Languages/**` — check the Actions tab after pushing.
+- Windows: the repo's GitHub Actions workflow (`windows.yml`) builds `net48` and runs `--logictest` on `windows-latest` on every push to `main` touching `windows/**`, `Sounds/**` or `Languages/**`. As of 2026-12-26 it has NOT fired on this fork (0 runs after three pushes, workflows show `active`; fork Actions may need enabling in the repo settings UI). TimPCMR (the Windows build machine) was offline, so the C# has only been static-checked (brace/paren balance, Swift↔C# parity review). First real build: push and watch Actions, or build on TimPCMR with `dotnet build windows -c Release`.
 - Mac: `swiftc`/`build.sh` needs a Mac with Xcode command-line tools; not buildable on Powerhouse. Run `CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest` there.
 
 ## Notes
