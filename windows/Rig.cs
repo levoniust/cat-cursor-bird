@@ -53,6 +53,14 @@ sealed partial class Rig
         q.x *= 1 - pose.squash * 0.5f; q.y *= 1 - pose.squash * 0.5f; q.z = q.z * (1 + pose.squash) + pose.lift;
         return new V3(q.x * ch - q.y * sh, q.x * sh + q.y * ch, q.z);
     }
+    /// The other way round: which point of the pet is at this place on the screen, at height z above the ground.
+    public static V3 Under(Pose p, float heading, V2 at, float z)
+    {
+        float wx = at.x, wy = (at.y - z * camC) / camS, c = cos(heading), s = sin(heading), wide = 1 - p.squash * 0.5f;
+        var q = new V3((wx * c + wy * s) / wide, (wy * c - wx * s) / wide, (z - p.lift) / (1 + p.squash) - 23);
+        float cx = cos(p.rollX), sx = sin(p.rollX), cy = cos(p.rollY), sy = sin(p.rollY); q = new V3(q.x, q.y * cx + q.z * sx, q.z * cx - q.y * sx);
+        return new V3(q.x * cy - q.z * sy, q.y, q.x * sy + q.z * cy + 23);
+    }
     V3 ViewDir(V3 d) { var q = Rot(d); var w = new V3(q.x * ch - q.y * sh, q.x * sh + q.y * ch, q.z); return new V3(w.x, w.y * camS + w.z * camC, -w.y * camC + w.z * camS); }
     static V3 Proj(V3 w) => new V3(w.x + OriginX, w.y * camS + w.z * camC + OriginY, -w.y * camC + w.z * camS);
     static V2 Ground(V3 w) => new V2(w.x + w.z * 0.24f + OriginX, (w.y - w.z * 0.02f) * camS + OriginY - 1);
@@ -205,7 +213,7 @@ sealed partial class Rig
         if (lizard || snake)
         {
             o.earTop = new V2(hc.x, max(Flat(H(-4, 8, 30)).y, Flat(H(-4, -8, 30)).y));
-            if (pose.headPitch < -0.3f) o.paw = Flat(snout + F * (pose.tongue * 12)); else if (snake) o.paw = Flat(pose.fr);
+            if (pose.grip > 0.5f) o.paw = Flat(pose.aim); else if (pose.headPitch < -0.3f) o.paw = Flat(snout + F * (pose.tongue * 12)); else if (snake) o.paw = Flat(pose.fr);
         }
         o.bones.Add(tail.ToArray());
         o.bones.Add(new[] { Flat(pose.hip), Flat(V3.Mix(pose.hip, pose.chest, 0.5f)), Flat(pose.chest), Flat(neckEnd), Flat(pose.head) });

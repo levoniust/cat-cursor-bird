@@ -70,7 +70,7 @@ sealed partial class Animator
             else if (t < 0.3f) { p.chest = new V3(11, 0, 19); p.head = new V3(20, 0, 38); p.headPitch = 0.05f; p.fl = new V3(33, 4, 4); p.squash = -0.06f; }
         break; case Act.rightPaw:   // the tongue shoots out
             if (t < 0.05f) { p.head = new V3(12, 0, 42); p.headPitch = 0.1f; p.mouth = 0.4f; }
-            else if (t < 0.24f) { p.chest = new V3(8, 0, 17); p.head = new V3(14, 0, 28); p.headPitch = -0.42f; p.mouth = 0.45f; p.tongue = 1.25f; p.squash = -0.04f; }
+            else if (t < 0.28f) { p.hip.x = -20; p.chest = new V3(-1, 0, 19); p.head = new V3(0, 0, 35); p.headPitch = -0.36f; p.mouth = 0.45f; p.tongue = 1; p.grip = 1; p.squash = -0.04f; }
         break; case Act.bothPaws:   // stamps with both
             if (t < 0.07f) { p.squash = 0.08f; p.lift = 9; p.fl = new V3(25, 10, 30); p.fr = new V3(25, -10, 30); p.chest.z += 8; p.head.z += 8; p.beard = 1; }
             else if (t < 0.3f) { p.chest = new V3(12, 0, 18); p.head = new V3(21, 0, 38); p.fl = new V3(33, 6, 4); p.fr = new V3(33, -6, 4); p.squash = -0.12f; p.beard = 1; p.tailUp = 0.5f; }
@@ -83,6 +83,9 @@ sealed partial class Animator
             toy.Pose(ref p, t); bool over = abs(p.rollX) > 0.5f; float wide = over ? 1.3f : 1.7f; p.fl.y *= p.fl.x > 28 ? 1.1f : wide; p.fr.y *= p.fr.x > 28 ? 1.1f : wide; p.hl.y *= wide; p.hr.y *= wide; p.hipR = 13; p.chestR = 12.5f;
             if (!over) { p.hip.z *= 0.55f; p.chest.z *= 0.78f; p.head.z *= 0.84f; p.head.x -= 1; p.fl.z = max(3, p.fl.z - 2); p.fr.z = max(3, p.fr.z - 2); p.hl.z = p.hr.z = 3; p.tailBase = new V3(-10, 0, -1); p.tailUp *= 0.35f; if (sin(t * 5) > 0.92f) p.tongue = 0.6f; }
         } break;
+        }
+        if (grab && (act == Act.idle || act == Act.walk || act == Act.run)) {      // its tongue sticks to the pointer and it trots along behind
+            p.chest.z -= 2; p.head = new V3(12 + p.head.x - 18, p.head.y, 31 + sin(w * 2) * 0.8f); p.headPitch = -0.3f; p.headYaw = clamp((float)Math.Atan2(pose.aim.y, max(10, pose.aim.x)), -0.6f, 0.6f); p.headRoll = sin(w) * 0.05f; p.mouth = 0.45f; p.tongue = 1; p.grip = 1;
         }
     }
 }
@@ -111,7 +114,7 @@ sealed partial class Rig
     /// Comes out between the lips; the snake's is forked.
     void Tongue(V3 from, float reach, bool fork)
     {
-        float k = pose.tongue; if (k < 0.06f) return; float r = reach * k * hs; var tip = from + (F * 1 - U * (fork ? 0.12f : 0.3f)).Unit * r;
+        float k = pose.tongue; if (k < 0.06f) return; float r = reach * k * hs; var tip = from + (F * 1 - U * (fork ? 0.12f : 0.3f)).Unit * r; if (!fork) tip = V3.Mix(tip, pose.aim, pose.grip);
         if (!fork) { Add(from, 2.4f, tip, 3, Part.tongue, 1, U); return; }
         var mid = V3.Mix(from, tip, 0.6f); Add(from, 1.7f, mid, 1.5f, Part.tongue, 1, U); foreach (float y in new[] { 1f, -1f }) Add(mid, 1.5f, tip + L * (y * r * 0.28f) + U * (sin(o.u.view.w * 30) * r * 0.1f), 1.1f, Part.tongue, 1, U);
     }

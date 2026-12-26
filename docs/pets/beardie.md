@@ -26,7 +26,7 @@ Patterns that need care: bars and spots stop before the neck and the legs.
 | walk / run | low, the spine swings from side to side / upright on its hind legs |
 | left / right / middle click | a pat / the tongue shoots out / stamps with both, beard out |
 | drag / scroll | bites and is pulled along / rolls in a ball, the tail wrapped under its belly |
-| right button held while moving | lets go of the tongue shot and walks |
+| right button held while moving | its tongue sticks to the pointer and it trots along behind |
 | volume (its call) | the beard puffs up and goes dark, the head bobs |
 | gentle shake / hard shake | stamps its feet / spins and lands on its back |
 | busy | tips its head one way and the other |

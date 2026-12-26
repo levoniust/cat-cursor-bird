@@ -26,7 +26,7 @@ Patterns that need care: all of them follow the length of the body. Neighbouring
 | walk / run | slithers with its head up / low and fast |
 | left / right / middle click | a tap with its nose / a slap with its tail / strikes |
 | drag / scroll | bites and is pulled along / bites its tail and rolls like a hoop, always head first: on its back when you scroll down, on its belly when you scroll up |
-| right button held while moving | inches along like an inchworm: the middle stands up, then the front reaches out |
+| right button held while moving | the tip of its tail stays on the pointer and it backs up after it like an inchworm |
 | volume (its call) | rears up and hisses |
 | gentle shake / hard shake | dances as if to a flute / collapses, chin up |
 | busy | tips its head one way and the other |

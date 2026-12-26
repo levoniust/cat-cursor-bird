@@ -28,7 +28,7 @@ sealed partial class Animator
         break; case Act.fall: if (t < 0.8f) { p.head = new V3(3, 0, 58); p.headRoll = sin(time * 20) * 0.3f; p.tongue = 0.8f; } else if (t < 2.15f) limp(ref p); else { p.head = new V3(13, 2, 37); p.headPitch = 0; }
         break; case Act.bonk: if (t < 0.16f) { p.coil = 0.25f; p.tailWave = 0.9f; p.chest = new V3(8, 0, 20); p.head = new V3(15, 0, 50); p.headPitch = 0.5f; p.squash = 0.15f; p.tongue = 1; } else if (t < 2.35f) limp(ref p); else { p.head = new V3(13, 2, 37); p.headPitch = 0; }
         break; case Act.leftPaw: if (t < 0.07f) { p.head = new V3(0, 0, 54); p.headPitch = 0.1f; p.squash = 0.06f; } else if (t < 0.3f) { strike(ref p, 38); p.squash = -0.05f; }     // a tap with its nose
-        break; case Act.rightPaw: p.wag = t < 0.3f ? 1 : 0; p.head = new V3(6, 5, 54); p.headYaw = -0.2f; p.fr = t < 0.07f ? new V3(24, -14, 34) : new V3(33, -4, 5);      // a slap with its tail
+        break; case Act.rightPaw: p.wag = t < 0.3f ? 1 : 0; p.head = new V3(4, 5, 54); p.headYaw = -0.2f; p.fr = t < 0.07f ? new V3(24, -14, 34) : new V3(33, -4, 5); p.grip = t >= 0.07f && t < 0.3f ? 1 : 0;      // a slap with its tail
         break; case Act.bothPaws: if (t < 0.07f) { p.lift = 12; p.squash = 0.1f; p.head.z = 62; } else if (t < 0.3f) { strike(ref p, 40); p.squash = -0.14f; p.mouth = 0.5f; p.wag = 1; p.fr = new V3(-34, -4, 38); }
         break; case Act.meow: {     // rears up and hisses
             float k = smooth(t / 0.12f) * (1 - smooth((t - 0.8f) / 0.25f)); p.head = new V3(12 + 7 * k, sin(t * 30) * 0.8f * k, 53 + 8 * k); p.headPitch = 0.22f + 0.1f * k; p.mouth = 0.85f * k; p.tongue = k * (0.8f + 0.2f * sin(t * 40)); p.squash = 0.05f * k; p.wag = k; p.fr = new V3(-33, -6, 32 + sin(t * 45) * 2);
@@ -36,28 +36,35 @@ sealed partial class Animator
             float s = sin(time * 6); p.head = new V3(6, s * 11, 60 + cos(time * 12) * 3); p.headRoll = -s * 0.3f; p.wag = 1; p.fr = new V3(-32, -6 - s * 5, 32);
         } break; case Act.play: snakePlay(ref p); break;
         }
-        if (inch && (act == Act.idle || act == Act.walk || act == Act.run)) {      // like an inchworm: the front waits while the tail comes closer and the middle stands up, then the front reaches out
-            float up = 0.5f - 0.5f * cos(w), reach = cos(w), stretch = max(0, -sin(w)); p.coil = 0; p.tailWave = 0; p.arch = 1.45f * up; p.chest = new V3(17 + 12 * reach, 0, 8 + 5 * stretch); p.squash = 0;
-            p.head = new V3(25 + 13 * reach, 0, 36 + 7 * stretch); p.headPitch = 0.12f + 0.12f * stretch; p.headYaw = p.headRoll = 0; p.earBack = 0;
+        if (grab && (act == Act.idle || act == Act.walk || act == Act.run)) {      // an inchworm in reverse: the tip of its tail stays on the pointer, the middle stands up as the front is drawn in, then the tail pulls it flat again
+            float reach = cos(w); p.coil = 0; p.tailWave = 0; p.arch = pose.arch; p.chest = new V3(Front + 19 * reach, 0, 8); p.squash = 0; p.wag = 1; p.grip = 1; p.tongue = 0;
+            p.head = new V3(p.chest.x + 7, 0, 37 + 3 * sin(w)); p.headPitch = 0.14f; p.headYaw = p.headRoll = 0; p.earBack = 0;
         }
     }
+    public const float Front = 42, Length = 118;       // while it is towed by its tail: where its neck is, and how far that is from the tip
+    public readonly float[] rope = new float[6]; public float slack;        // how its body bends behind the pointer, and how much shorter that makes it
     // The path it took over the ground, so that its body can lie on it. Newest point last, in rig units.
     readonly List<V2> path = new List<V2>(); V2 ground; V3 tip; readonly float[] bend = new float[6], bent = new float[6], lately = new float[6]; float pace, flat = 1, rollSide = 1;     // flat: the faster it goes, the smaller its waves
     public void straighten() { path.Clear(); Array.Clear(bent, 0, 6); Array.Clear(lately, 0, 6); pose.bendA = pose.bendB = default; }
     /// The follower moved it this far. Answers how fast its waves must run, so that they stay where they are on the ground.
     public float travel(float dx, float dy, float dt) {
         ground = new V2(ground.x + dx, ground.y + dy); pace += (hypot(dx, dy) / dt - pace) * (1 - (float)Math.Exp(-25 * dt));
-        if (inch) return pace < 8 ? 0 : clamp(pace / 52, 0.7f, 2.4f);
+        if (grab) return pace < 8 ? 0 : clamp(pace / 76, 0.8f, 2.6f);
         float need = pace / 90; flat = clamp(3.5f / max(need, 0.01f), 0.12f, 1); return clamp(pace * 1.3f / (150 * Along), 0.6f, 7);
     }
-    public bool inch;               // the right button is held while the mouse moves
     float Along => 1 - pose.tailWave * pose.tailWave * 0.25f - pose.arch * pose.arch * 0.16f;       // how much ground a piece of its winding body covers
     void snakeStep(Pose goal, float dt) {
         if (act == Act.roll) { rollSide = rollSpeed < 0 ? -1 : 1; if (pose.hoop < 0.2f) { pose.side = rollSide; motion.side = 0; } }
         if (goal.wag > 0) tip = goal.fr; if (pose.wag < 0.05f) { pose.fr = goal.fr; motion.fr = default; }      // the tail starts where it lies, not where it last was
 
+        if (grab)
+        {
+            path.Clear(); Array.Clear(bent, 0, 6); for (int i = 0; i < 6; i++) lately[i] += clamp(rope[i] - lately[i], -26 * dt, 26 * dt);
+            pose.bendA = new V3(lately[0], lately[1], lately[2]); pose.bendB = new V3(lately[3], lately[4], lately[5]); motion.bendA = motion.bendB = default;
+            float long_ = (hypot(pose.chest.x - pose.aim.x, pose.chest.y - pose.aim.y) + slack) / 150, up = (float)Math.Sqrt(clamp((1 - long_) / 0.16f, 0, 2.4f)); pose.arch += (up - pose.arch) * (1 - (float)Math.Exp(-30 * dt)); motion.arch = 0; return;
+        }
         const float tight = 1.4f; const int points = 6; float reach = 150 / points * Along;       // how far apart the six places are, and how much it may bend from one to the next
-        float c = cos(heading), s = sin(heading); float front = inch ? 17 : pose.chest.x; var at = new V2(ground.x + c * front, ground.y + s * front);
+        float c = cos(heading), s = sin(heading); float front = pose.chest.x; var at = new V2(ground.x + c * front, ground.y + s * front);
         if (pose.coil > 0.6f || pose.hoop > 0.5f) { path.Clear(); Array.Clear(bent, 0, 6); }             // wound up: the old path no longer counts
         if (path.Count == 0) path.Add(new V2(at.x - c * 200, at.y - s * 200));
         var end = path[path.Count - 1]; if (hypot(at.x - end.x, at.y - end.y) > 2) path.Add(at);
@@ -158,6 +165,7 @@ sealed partial class Rig
         float low = coil * smooth((34 - end.z) / 16); c1.z += 7 * low; c2.z = max(c2.z, 27 * coil);        // over its own coils, not through them
         V3 Neck(float k) { float j = 1 - k; return q[0] * (j * j * j) + c1 * (3 * j * j * k) + c2 * (3 * j * k * k) + end * (k * k * k); }
         if (hoop < 1) Apart(q, Fat, seg, thick, 1 - hoop, new[] { (Neck(0.45f), thick), (Neck(0.75f), thick), (pose.head, 14 * hs) });
+        if (pose.grip > 0) { var off = (pose.aim - q[n]) * (pose.grip * (1 - hoop)); for (int i = n / 2; i <= n; i++) q[i] += off * smooth((float)(i - n / 2) / (n - n / 2)); }      // the tip is exactly on the pointer
         V3 Upper(V3 d, float back) { var v = new V3(0, 0, 1) + behind * back; v = v - d * V3.Dot(v, d); return (v + new V3(-0.001f, 0, 0)).Unit * belly; }
         V3 Skin(V3 v, V3 round) => hoop <= 0 ? v : (V3.Mix(v, round, hoop) + new V3(0.0007f, 0.0011f, 0)).Unit;
         for (int i = 1; i <= m; i++)
