@@ -2,7 +2,7 @@
 
 Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny. Or a bird — a green-cheeked conure.
 
-![Conure — green wings and back, yellow chest, peach-and-olive head, pale beak. New in this fork](docs/conure.png)
+![The conure standing, walking, flying, pecking, squawking and dizzy on its back. New in this fork](docs/conure.png)
 
 ![Characters running and talking](docs/demo.gif)
 
@@ -49,7 +49,7 @@ Leave the mouse alone for a few seconds and your cat starts to play. Pick its to
 
 ![The built-in characters](docs/characters.png)
 
-The conure (green back and wings, yellow chest, peach head) is one of the 13 — this sheet predates it; regenerate with `promo poster docs/characters.png` on a Mac to include it.
+The conure (green back and wings, peach chest, cream head) is one of the 13 — this sheet predates it; regenerate with `promo poster docs/characters.png` on a Mac to include it.
 
 ## 6 superheroes (Mac only for now)
 
@@ -83,6 +83,7 @@ The settings come in two designs, red yarn and golden cat parts. Switch between 
 |---|---|
 | `Pose.swift` | The moves |
 | `Rig.swift` | The bones |
+| `Bird.swift` | The bird's own body and moves |
 | `Renderer.swift` | The GPU drawing |
 | `Follower.swift` | Reactions to the mouse |
 | `Style.swift` | The built-in characters |

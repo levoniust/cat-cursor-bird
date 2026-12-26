@@ -28,6 +28,7 @@ func character(_ c: CGContext, _ a: Animator, _ s: Style, _ p: CGPoint, _ k: CGF
         if let i = Sticker.image(s) { c.setFillColor(NSColor(white: 0, alpha: 0.13).cgColor); c.fillEllipse(in: CGRect(x: 94 * k, y: 50 * k, width: 60 * k, height: 15 * k)); c.draw(i, in: CGRect(x: 81 * k, y: 43 * k + hop, width: 78 * k, height: 78 * k)) }
         return
     }
+    a.bird = s.animal == .bird
     let f = buildRig(a.pose, style: s, heading: a.heading + a.spin, eyes: a.eyes, spinner: a.act == .loading ? frac(a.time * 1.1) : -1, time: a.time)
     let all = CGRect(x: 0, y: 0, width: CGFloat(canvasW), height: CGFloat(canvasH))
     if let i = Renderer.shared.image(f, crop: all, scale: k * px) { c.draw(i, in: CGRect(x: 0, y: 0, width: CGFloat(i.width) / px, height: CGFloat(i.height) / px)) }
@@ -49,8 +50,8 @@ if CommandLine.arguments[1] == "poster" || CommandLine.arguments[1] == "moves" {
     let cols = moves ? 5 : 6
     for i in 0..<(moves ? 10 : 12) {
         let a = Animator(), x = 2400 / CGFloat(cols) * (CGFloat(i % cols) + 0.5), y: CGFloat = i < cols ? 720 : 190
+        let s = moves ? style("midnight") : Style.builtins[i]; a.bird = s.animal == .bird
         if moves { a.heading = m[i].3; a.gait = 1.6; a.play(m[i].0); a.seek(m[i].1) } else { a.heading = i % 2 == 0 ? -2.2 : -0.95; a.gait = 1.6; a.play([.idle, .walk, .sit][i % 3]); a.seek(0.3 + Float(i % 4) * 0.1) }
-        let s = moves ? style("midnight") : Style.builtins[i]
         character(c, a, s, CGPoint(x: x, y: y), moves ? 3 : 3.1); text(c, moves ? m[i].2 : s.name, x, y - 95, 38, .bold)
     }
     Still.png(c.makeImage()!, CommandLine.arguments[2]); exit(0)

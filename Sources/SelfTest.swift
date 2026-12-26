@@ -123,6 +123,17 @@ enum SelfTest {
         // Heroes
         check("six heroes", Style.builtins.filter { $0.power != .none }.count == 6)
         let conure = Style.builtins.first { $0.id == "conure" }
+        // The bird has its own moves: every one must stay on the canvas, fit the shader's 100 bones and never jump.
+        var far: Float = 0, leap: Float = 0, most = 0; let parrot = Style.builtins.first { $0.animal == .bird }!
+        for act in Act.allCases { for toy in act == .play ? Plaything.real : [.yarn] {
+            let a = Animator(); a.bird = true; a.toys = toy; a.gait = act == .run ? 2.6 : 1.6; for _ in 0..<60 { a.step(1 / 60) }; a.play(act); var was = a.pose.head
+            for _ in 0..<420 {
+                a.step(1 / 60); let r = buildRig(a.pose, style: parrot, heading: a.heading + a.spin, eyes: a.eyes, spinner: -1, time: a.time); most = max(most, r.prims.count)
+                for q in r.prims { for e in [q.a, q.b] { far = max(far, max(e.w - e.x, e.x + e.w - canvasW), max(e.w - e.y, e.y + e.w - canvasH)) } }
+                leap = max(leap, simd_length(a.pose.head - was)); was = a.pose.head
+            }
+        } }
+        check("the bird's moves fit and flow", far <= 0 && most <= 100 && leap < 14, "\(far) \(most) \(leap)")
         check("conure is a bird that squawks", conure?.animal == .bird && conure?.word == "SQUAWK!" && Animal.bird.word == "SQUAWK!")
         let old = #"{"pattern":1,"name":"Old","accent":"E5B437","accessory":"collar","fluff":1,"outline":"FAFAF7","ears":1,"word":"MEOW!","head":1,"emoji":"🐸","pupil":"15181C","eye":"F2D24B","accessoryColor":"D8392F","animal":"cat","eyeSize":1,"outlineWidth":1,"fur2":"59626F","pupilSize":0.8,"inner":"C8A3A6","nose":true,"chub":1,"tail":1,"id":"OLD","fur":"8E97A3"}"#
         check("styles saved before heroes still open", (try? JSONDecoder().decode(Style.self, from: Data(old.utf8)))?.power == Power.none)

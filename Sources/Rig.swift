@@ -22,7 +22,7 @@ struct Uniforms {
     var p2 = SIMD4<Float>()         // mouth, spinner (-1 = none), nose, eye size
     var p3 = SIMD4<Float>()         // shadow alpha, pupil size, animal, unused
 }
-enum Part: Float { case body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak = 13, wing = 14 }
+enum Part: Float { case body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue }
 
 struct RigFrame {
     var prims: [Prim] = []
@@ -81,7 +81,8 @@ func buildRig(_ pose: Pose, style s: Style, heading: Float, eyes: EyeMode, spinn
     add(H(-1.5, 0, 2), 18 * hs, H(3, 0, -3), 16 * hs, .head, k: 8, up: U)
     if s.animal == .fox || s.animal == .dog { add(H(8, 0, -6), 10 * hs, H(s.animal == .fox ? 23 : 19, 0, -7), (s.animal == .fox ? 3.2 : 7) * hs, .muzzle, k: 5, up: U) }
     if s.animal == .bear { add(H(8, 0, -6), 9 * hs, H(15, 0, -6), 7 * hs, .muzzle, k: 3, up: U) }
-    if s.animal == .bird { add(H(14, 0, -4), 7 * hs, H(27, 0, -3), 2.2 * hs, .beak, k: 2, up: U) }
+    let bird = BirdRig(pose: pose, s: s, F: F, L: L, U: U, hs: hs, rolling: rolling, add: { add($0, $1, $2, $3, $4, k: $5, up: $6, t0: $7, t1: $8, side: $9) }, flat: flat)
+    if s.animal == .bird { bird.head() }
 
     // Ears
     let e = s.ears, back = pose.earBack
@@ -97,10 +98,7 @@ func buildRig(_ pose: Pose, style s: Style, heading: Float, eyes: EyeMode, spinn
         case .dog:
             add(H(-2, side * 13, 12), 6, H(-3 - 6 * back, side * 20, 6), 7.5 * e, .ear, k: 3, up: F, t1: 0.5, side: side)
             add(H(-3 - 6 * back, side * 20, 6), 7.5 * e, H(-2 - 12 * back, side * 21, 6 - 15 * e), 6 * e, .ear, k: 2, up: F, t0: 0.5, side: side)
-        case .bird:
-            let mid = H(-5 - 3 * back, side * 10, 20 * e), tip = H(-8 - 6 * back, side * 12, 30 * e)
-            add(H(-2, side * 6, 10), 4, mid, 3, .ear, k: 5, up: F, t0: 0, t1: 0.5, side: side)
-            add(mid, 3, tip, 1.2, .ear, k: 3, up: F, t0: 0.5, t1: 1, side: side)
+        case .bird: break
         default:
             // Two bones, wide in the middle, for a leaf shape instead of a spike.
             let tall = (24 - 6 * back) * e * (1 - pose.tuck * 0.55)
@@ -120,27 +118,11 @@ func buildRig(_ pose: Pose, style s: Style, heading: Float, eyes: EyeMode, spinn
         add(paw, 6.2, foot, 6, .paw, k: 2)
         out.bones.append([flat(root), flat(knee), flat(paw), flat(foot)])
     }
-    func birdLeg(_ root: V3, _ paw: V3) {
-        let knee = simd_mix(root, paw, V3(repeating: 0.55)) + V3(-2, 0, 0)
-        let foot = paw + V3(3.5, 0, 0)
-        add(root, 3.5, knee, 3.5, .foreleg, k: 6, t1: 0.5)
-        add(knee, 3.5, paw, 2.8, .forelow, k: 4, t0: 0.5)
-        add(paw, 2.8, foot, 2.8, .paw, k: 2)
-        out.bones.append([flat(root), flat(knee), flat(paw), flat(foot)])
-    }
     if s.animal == .bird {
-        birdLeg(pose.chest + V3(0, 6, -3), pose.fl); birdLeg(pose.chest + V3(0, -6, -3), pose.fr)
+        out.bones += bird.body(hr, cr)
     } else {
         leg(pose.chest + V3(0, 6, -3), pose.fl, front: true); leg(pose.chest + V3(0, -6, -3), pose.fr, front: true)
         leg(pose.hip + V3(-1, 7, -3), pose.hl, front: false); leg(pose.hip + V3(-1, -7, -3), pose.hr, front: false)
-    }
-    if s.animal == .bird {
-        for side in [Float(1), -1] {
-            let base = pose.chest + V3(-2, side * 8, 3)
-            let mid = pose.chest + V3(-6 - pose.wing * 3, side * (20 + 14 * pose.wing), 4 + 16 * pose.wing)
-            let tip = pose.chest + V3(-10 - pose.wing * 5, side * (34 + 20 * pose.wing), 34 * pose.wing)
-            add(base, 9, mid, 7, .wing, k: 5); add(mid, 7, tip, 3.5, .wing, k: 3)
-        }
     }
 
     // Tail
@@ -148,11 +130,7 @@ func buildRig(_ pose: Pose, style s: Style, heading: Float, eyes: EyeMode, spinn
     var tailBones = [flat(pose.hip), flat(tp)]
     let short = s.animal == .bunny || s.animal == .bear
     if s.animal == .bird {
-        for i in -2...2 {
-            let q = pose.hip + V3(-22 * s.tail, Float(i) * 7, 8 + Float(2 - abs(i)) * 3 + pose.tailUp * 6)
-            add(pose.hip + pose.tailBase, 4.5, q, 2.5, .tail, k: 2, t0: Float(i + 2) / 5, t1: Float(i + 3) / 5)
-            tailBones.append(flat(q))
-        }
+        tailBones += bird.tail()
     } else if short {
         let n = pose.hip + V3(-hr * 0.95, 0, 4)
         add(n, 7 * s.tail, n + V3(-1, 0, 1), 7 * s.tail, s.animal == .bunny ? .white : .tail, k: 1)
@@ -233,6 +211,11 @@ func buildRig(_ pose: Pose, style s: Style, heading: Float, eyes: EyeMode, spinn
     out.earTop = V2(hc.x, max(e1.y, e2.y))
     let lead = clamp01((pose.fr.x - pose.fl.x) / 12 + 0.5)
     out.paw = flat(simd_mix(pose.fl, pose.fr, V3(repeating: lead)) + V3(5, 0, -4))
+    if s.animal == .bird {
+        let top: Float = pose.mouth > 0.03 ? 34 : 30
+        out.earTop = V2(hc.x, max(flat(H(-4, 8, top)).y, flat(H(-4, -8, top)).y))
+        if pose.headPitch < -0.3 { out.paw = flat(bird.beakTip) }       // it pecks, so the tap marks belong at the beak
+    }
     out.bones.append(tailBones)
     out.bones.append([flat(pose.hip), flat(simd_mix(pose.hip, pose.chest, V3(repeating: 0.5))), flat(pose.chest), flat(neckEnd), flat(pose.head)])
     out.bones.append([flat(pose.head), flat(H(-2, 9, 14)), flat(H(-4, 13, 36))]); out.bones.append([flat(pose.head), flat(H(-2, -9, 14)), flat(H(-4, -13, 36))])
