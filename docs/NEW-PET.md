@@ -81,6 +81,7 @@ Every `Act` needs an answer, and `play` needs one for each toy. A pet with its o
 | drag, roll | hold, scroll | pulled along, tumbling |
 | meow | volume | its call, with the mouth in time with the sound |
 | purr / fall | gentle / hard shake | happy / dizzy on its back |
+| bonk | the pointer goes onto a full-screen program | flat against a wall for 0.16 s, then on its back |
 | loading | busy pointer | puzzled |
 | play | yarn, mouse, feather, fish | it looks at the toy and really touches it |
 

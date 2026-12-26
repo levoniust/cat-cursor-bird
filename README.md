@@ -69,6 +69,10 @@ English, 简体中文, Français, 日本語 and Español. The app follows your c
 
 Yours isn't there? Click the speech bubble, then **Create a language…**. You get a small text file to translate, and **Add a language…** puts it in the app right away. To share it with everyone, see [how to translate](Languages/README.md).
 
+## Full-screen programs
+
+The pet leaves games, films and presentations alone. With more than one screen it runs into the edge of its own, POW!, and waits there until your mouse comes back. With one screen it goes away until you leave the program.
+
 ## Saving power
 
 **Save power** in the **Cursor** tab draws fewer pictures per second. Each picture looks the same, the movement is a little less smooth. It is off unless you turn it on.
