@@ -126,7 +126,7 @@ Still pictures hide most faults. Go through this list, and look at the picture *
 - [ ] eight headings, standing
 - [ ] every act, and every toy
 - [ ] six patterns, standing and running
-- [ ] collar, bow and hat, standing and running
+- [ ] collar, bow, hat, crown and tiara, standing and running
 - [ ] sliders at both ends
 - [ ] turning on the spot, and the change from walk to run, in slow motion, looking for seams and flicker
 - [ ] at the real size, 72 pixels: can you tell what it is?

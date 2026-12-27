@@ -19,7 +19,7 @@ struct Uniforms
     public V4 p2;       // mouth, spinner (-1 = none), nose, eye size
     public V4 p3;       // shadow alpha, pupil size, animal, unused
 }
-enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue, snack, spike, beard }
+enum Part { body = 0, neck, head, foreleg, forelow, hindleg, hindlow, paw, ear, tail, acc, white, muzzle, beak, wing, tongue, snack, spike, beard, gold, silver, gem }
 
 sealed class RigFrame
 {
@@ -83,6 +83,33 @@ sealed partial class Rig
 
     public static RigFrame Build(Pose pose, Style s, float heading, EyeMode eyes, float spinner, float time, float shadow = 1) => new Rig(pose, heading).Run(s, eyes, spinner, time, shadow);
 
+    /// Sits on top of the head, so crests and horns there have to make room. A tiara stands in front of them.
+    static bool Covers(Style s) => s.accessory == Accessory.santa || s.accessory == Accessory.crown;
+    /// A gold band with six points, a jewel at the foot and the tip of each, and velvet inside.
+    void Crown(float up)
+    {
+        V3 At(float a, float r, float u) => H(3 + r * cos(a), r * sin(a), up + u); var prev = At(0, 9.5f, 0);
+        Add(H(3, 0, up + 3), 7.2f * hs, H(3, 0, up + 5.5f), 6 * hs, Part.acc, 0);
+        for (int i = 1; i <= 10; i++) { var q = At(i / 10f * 2 * PI, 9.5f, 0); Add(prev, 2.7f * hs, q, 2.7f * hs, Part.gold, 0); prev = q; }
+        for (int i = 0; i < 6; i++)
+        {
+            float a = i / 6f * 2 * PI; var tip = At(a, 11.5f, 11); Add(At(a, 9.7f, 1), 3.1f * hs, tip, 1.3f * hs, Part.gold, 0);
+            Add(tip, 2.2f * hs, tip, 2.1f * hs, Part.gold, 0); var jewel = At(a, 11.9f, 1.4f); Add(jewel, 2.1f * hs, jewel, 2 * hs, Part.gem, 0);
+        }
+    }
+    /// A silver arc over the forehead from ear to ear, highest in the middle, with a jewel on every point.
+    void Tiara(float up)
+    {
+        V3 At(float a, float r, float u) => H(r * cos(a), r * sin(a), up + u + 1.5f * cos(a)); var prev = At(-1.4f, 12.5f, 0);
+        for (int i = 1; i <= 8; i++) { var q = At(-1.4f + 2.8f * i / 8, 12.5f, 0); Add(prev, 1.9f * hs, q, 1.9f * hs, Part.silver, 0); prev = q; }
+        for (int i = -2; i <= 2; i++)
+        {
+            float a = i * 0.55f, tall = i == 0 ? 12 : abs(i) == 1 ? 8 : 5; var tip = At(a, 12.5f, tall); Add(At(a, 12.5f, 0), 2.4f * hs, tip, 1.2f * hs, Part.silver, 0);
+            float r = i == 0 ? 2.5f : 1.9f; Add(tip, r * hs, tip, r * hs - 0.1f, Part.gem, 0);
+        }
+        var drop = At(0, 14, 1.8f); Add(drop, 2.5f * hs, At(0, 13.8f, 4), 1.5f * hs, Part.gem, 0);
+    }
+
     RigFrame Run(Style s, EyeMode eyes, float spinner, float time, float shadow)
     {
         o.u.view.w = time;
@@ -107,19 +134,19 @@ sealed partial class Rig
         if (s.animal == Animal.bear) Add(H(8, 0, -6), 9 * hs, H(15, 0, -6), 7 * hs, Part.muzzle, 3, U);
 
         // Ears
-        float e = s.ears, back = pose.earBack;
-        if (s.animal == Animal.bird) BirdHead(e, back, s.accessory == Accessory.santa);
+        float e = s.ears, back = pose.earBack, room = s.accessory == Accessory.crown ? 1 : 0;       // the ears move aside for a crown
+        if (s.animal == Animal.bird) BirdHead(e, back, Covers(s));
         else if (lizard) LizardHead(s); else if (snake) SnakeHead(s);
         else foreach (float side in new[] { 1f, -1f })
         {
             if (s.animal == Animal.bunny)
             {
                 float flop = 0.12f + back * 0.7f;
-                V3 mid = H(-3 - 18 * flop, side * 9, 12 + 22 * e), tip = H(-4 - 46 * flop, side * (11 + 6 * flop), 10 + 46 * e * (1 - flop * 0.5f));
-                Add(H(-1, side * 7, 11), 6, mid, 7.2f, Part.ear, 5, F, 0, 0.5f, side);
+                V3 mid = H(-3 - 18 * flop, side * (9 + 7 * room), 12 + 22 * e), tip = H(-4 - 46 * flop, side * (11 + 6 * flop + 9 * room), 10 + 46 * e * (1 - flop * 0.5f));
+                Add(H(-1 - 2 * room, side * (7 + 5.5f * room), 11 - 2 * room), 6, mid, 7.2f, Part.ear, 5, F, 0, 0.5f, side);
                 Add(mid, 7.2f, tip, 3.6f, Part.ear, 3, F, 0.5f, 1, side);
             }
-            else if (s.animal == Animal.bear) Add(H(-2, side * 12, 12), 7 * e, H(-3 - 4 * back, side * 14, 17), 7 * e, Part.ear, 2, F, side: side);
+            else if (s.animal == Animal.bear) Add(H(-2, side * (12 + 3 * room), 12 - 2 * room), 7 * e, H(-3 - 4 * back, side * (14 + 4 * room), 17 - 2 * room), 7 * e, Part.ear, 2, F, side: side);
             else if (s.animal == Animal.dog)
             {
                 Add(H(-2, side * 13, 12), 6, H(-3 - 6 * back, side * 20, 6), 7.5f * e, Part.ear, 3, F, t1: 0.5f, side: side);
@@ -128,8 +155,8 @@ sealed partial class Rig
             else
             {   // Two bones, wide in the middle, for a leaf shape instead of a spike.
                 float tall = (24 - 6 * back) * e * (1 - pose.tuck * 0.55f);
-                V3 mid = H(-2.5f - 4 * back, side * (11 + 2 * back), 9 + tall * 0.5f), tip = H(-4 - 11 * back, side * (13 + 6 * back), 9 + tall);
-                Add(H(-2, side * 9, 7), 10.5f, mid, 6.9f, Part.ear, 6, F, 0, 0.5f, side);
+                V3 mid = H(-2.5f - 4 * back - 2 * room, side * (11 + 2 * back + 6 * room), 9 + tall * 0.5f - 2 * room), tip = H(-4 - 11 * back - 2 * room, side * (13 + 6 * back + 10 * room), 9 + tall - 3 * room);
+                Add(H(-2 - 2 * room, side * (9 + 2.5f * room), 7 - 2.5f * room), 10.5f - 1.5f * room, mid, 6.9f, Part.ear, 6, F, 0, 0.5f, side);
                 Add(mid, 6.9f, tip, 1.5f + pose.tuck * 3, Part.ear, 5, F, 0.5f, 1, side);
             }
         }
@@ -191,6 +218,9 @@ sealed partial class Rig
             Add(H(-5, 4, 33 + low), 5.5f, H(-12, 14 + tilt, 34 + low), 2.6f, Part.acc, 1);
             Add(H(-13, 18 + tilt, 30 + low), 4.8f, H(-13, 18 + tilt, 30.1f + low), 4.8f, Part.white, 0);
         }
+
+        else if (s.accessory == Accessory.crown) Crown(lizard || snake ? 11.5f : 17.8f);
+        else if (s.accessory == Accessory.tiara) Tiara(lizard || snake ? 10 : 14.5f);
 
         // Face frame, colours and switches for the shader
         var hc = Proj(World(H(1.2f, 0, 0))); var fur = Style.Vec(s.fur); float lum = fur.x * 0.3f + fur.y * 0.59f + fur.z * 0.11f;

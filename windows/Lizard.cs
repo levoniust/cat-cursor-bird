@@ -109,7 +109,7 @@ sealed partial class Rig
             var at = H(0, 0, -13.5f - 2.5f * b + abs(a) * 3.2f) + outw * (r * hs); var dir = outw * (1.0f + 0.6f * b) + U * -1 + new V3(0, 0, -0.1f);
             Add(at, (3 + b) * hs, at + dir.Unit * (len * hs), 0.8f, Part.beard, 1.5f, U, 0, 1, clamp01(b));
         }
-        if (s.accessory != Accessory.santa) foreach (float y in new[] { 1f, -1f }) { Spike(H(-12, y * 6, 8), F * -1 + L * (y * 0.5f) + U * 0.5f, 8.5f * e * hs, 3.6f * hs); Spike(H(-11, y * 14, 4), F * -1 + L * (y * 0.9f) + U * 0.2f, 9.5f * e * hs, 3.8f * hs); Spike(H(-9, y * 19, -4), F * -0.8f + L * y, 9.5f * e * hs, 3.8f * hs); }
+        if (!Covers(s)) foreach (float y in new[] { 1f, -1f }) { Spike(H(-12, y * 6, 8), F * -1 + L * (y * 0.5f) + U * 0.5f, 8.5f * e * hs, 3.6f * hs); Spike(H(-11, y * 14, 4), F * -1 + L * (y * 0.9f) + U * 0.2f, 9.5f * e * hs, 3.8f * hs); Spike(H(-9, y * 19, -4), F * -0.8f + L * y, 9.5f * e * hs, 3.8f * hs); }
     }
     /// Comes out between the lips; the snake's is forked.
     void Tongue(V3 from, float reach, bool fork)

@@ -213,7 +213,16 @@ static class SelfTest
             Check("the jenday is the first bird", string.Join(" ", birds.Select(x => x.id)) == "jenday conure" && string.Join(" ", Style.Breeds) == "jenday conure" && birds[0].breed == 1 && birds[1].breed == 0);
             { var c = Style.Builtins.First(x => x.id == "cornsnake").Copy(); c.Become("cleo"); Check("Cleo is the first snake, and a corn snake can become her", Style.Snakes[0] == "cleo" && Style.Builtins.First(x => x.animal == Animal.snake).id == "cleo" && c.breed == 1 && c.fur == Style.Builtins.First(x => x.id == "cleo").fur && Style.Snakes.All(n => Style.Builtins.Any(x => x.id == n && x.animal == Animal.snake))); }
             Check("a bird can become the other", other.breed == 1 && other.fur == birds[0].fur && other.inner == birds[0].inner && Style.FromJson(other.ToJson()).breed == 1 && Style.FromJson(old).breed == 0);
-            var hat = birds[0].Copy(); hat.accessory = Accessory.santa; int Crest(Style s) => Rig.Build(new Animator { kind = Animal.bird }.pose, s, -2.3f, EyeMode.open, -1, 0).prims.Count(q => (int)q.info.x == (int)Part.ear); Check("no crest under a hat", Crest(birds[0]) == 3 && Crest(hat) == 0);
+            var hat = birds[0].Copy(); hat.accessory = Accessory.santa; int Crest(Style s) => Rig.Build(new Animator { kind = Animal.bird }.pose, s, -2.3f, EyeMode.open, -1, 0).prims.Count(q => (int)q.info.x == (int)Part.ear); Check("no crest under a hat", Crest(birds[0]) == 3 && Crest(hat) == 0); hat.accessory = Accessory.crown; int under = Crest(hat); hat.accessory = Accessory.tiara; Check("no crest under a crown, and one behind a tiara", under == 0 && Crest(hat) == 3);
+        }
+        {   // Crown and tiara: on every pet, within the bones, with jewels, and kept when saved.
+            var bad = new List<string>(); int most = 0;
+            foreach (var pet in Style.Builtins.Where(x => x.animal != Animal.picture)) foreach (var w in new[] { Accessory.crown, Accessory.tiara }) foreach (var act in new[] { Act.idle, Act.run, Act.meow, Act.play })
+            {
+                var one = pet.Copy(); one.accessory = w; var an = new Animator { kind = pet.animal }; an.play(act); an.seek(0.4f); var worn = Rig.Build(an.pose, one, -2.3f, an.eyes, -1, an.time); most = Math.Max(most, worn.prims.Count);
+                int Of(Part part) => worn.prims.Count(q => (int)q.info.x == (int)part); if (worn.prims.Count > 100 || Of(Part.gem) != 6 || Of(w == Accessory.crown ? Part.gold : Part.silver) < 10 || Style.FromJson(one.ToJson()).accessory != w) bad.Add(pet.id + " " + w + " " + act);
+            }
+            Check("a crown and a tiara fit every pet", bad.Count == 0, most + " bones " + string.Join(", ", bad));
         }
         var conure = Style.Builtins.FirstOrDefault(x => x.id == "conure"); Check("conure is a bird that squawks", conure != null && conure.animal == Animal.bird && conure.word == "SQUAWK!" && Style.Word(Animal.bird) == "SQUAWK!");
         var a1 = new Model(); a1.set.sounds = false; a1.set.saver = true; a1.set.soundVolume = 0.3; a1.Select("marmalade"); a1.Edit(x => x.fur = "3366FF"); a1.Edit(x => x.name = "Blue"); Check("editing a built-in makes one copy", a1.custom.Count == 1 && a1.Current.name == "Blue" && Style.Builtins[1].fur == "F08C2E");

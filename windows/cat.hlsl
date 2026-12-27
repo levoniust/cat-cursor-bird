@@ -198,7 +198,7 @@ void find4(float2 at, int4 cell, out Hit o[4]) {
         uint4 on = (d < 0 || d < nearest + 3.5) ? 1u : 0u; if (e < 32) ta |= on << uint(e); else tb |= on << uint(e & 31);
         [branch] if (all(d > 4 && d >= nearest)) continue;
         float4 t = clamp((qx * ba.x + qy * ba.y) / max(dot(ba, ba), 1e-3), 0.0, 1.0), r = lerp(q.a.w, q.b.w, t), z = lerp(q.a.z, q.b.z, t);
-        int part = int(q.info.x); bool worn = u.p3.z >= 5 && (part == 10 || part == 11 || part == 13 || part == 15);
+        int part = int(q.info.x); bool worn = u.p3.z >= 5 && (part == 10 || part == 11 || part == 13 || part == 15 || part >= 19);
         near = d < nearest ? i : near; nt = d < nearest ? t : nt; nearest = min(nearest, d);
         float4 ox = px - lerp(q.a.x, q.b.x, t), oy = py - lerp(q.a.y, q.b.y, t), zz = z + sqrt(max(r * r - (ox * ox + oy * oy), 0.0)) + (worn ? (part == 13 && abs(q.info.z - .85) > .01 ? 1.4 : 3.0) : 0.0);
         bool4 top = d < 0 && zz > best; best = top ? zz : best; win = top ? i : win; wt = top ? t : wt;
@@ -224,7 +224,7 @@ Hit find(float2 at, int4 cell) {
         [branch] if (d > 4 && d >= nearest) continue;                                    // too far to matter for anything below
         float2 ba = q.b.xy - q.a.xy; float t = clamp(dot(p - q.a.xy, ba) / max(dot(ba, ba), 1e-3), 0.0, 1.0);
         float r = lerp(q.a.w, q.b.w, t), z = lerp(q.a.z, q.b.z, t);
-        int part = int(q.info.x); bool worn = u.p3.z >= 5 && (part == 10 || part == 11 || part == 13 || part == 15);
+        int part = int(q.info.x); bool worn = u.p3.z >= 5 && (part == 10 || part == 11 || part == 13 || part == 15 || part >= 19);
         if (d < nearest) { nearest = d; near = i; nt = t; }
         if (d < 0) {
             float2 off = p - lerp(q.a.xy, q.b.xy, t); float h = sqrt(max(r * r - dot(off, off), 0.0));
@@ -266,7 +266,7 @@ float4 paint(float2 at, Hit o, int4 cell, inout float shadow) {
     bool isHead = part == 2 || part == 12, bird = u.p3.z == 5, own = u.p3.z >= 5;       // own: with feathers or scales
 
     float3 col = u.fur.rgb, crease = u.lineC.rgb; float m = 0;
-    if (own && part != 10 && part != 11) {
+    if (own && part != 10 && part != 11 && part < 19) {
         // Feathers melt into each other where two parts meet, so nothing jumps when they turn. Beak, feet and the fry keep their edges.
         bool soft = part <= 3 || part == 8 || part == 9 || part == 14, open = best < -9e3; float3 sum = float3(0, 0, 0); float all = 0;
         [loop] for (int e = 0; e < cell.y; e++) {
@@ -338,6 +338,14 @@ float4 paint(float2 at, Hit o, int4 cell, inout float shadow) {
         }
     } else if (part == 10) col = u.acc.rgb * lerp(.86, 1.0, clamp(nrm.y + .7, 0.0, 1.0));
     else if (part == 11) col = float3(.985, .98, .96) * lerp(.9, 1.0, clamp(nrm.y + .8, 0.0, 1.0));
+    else if (part >= 19) {                                                     // crown and tiara: gold, silver, jewels in the colour of the clothes
+        float lit = dot(nrm, float3(-.40, .69, .60)), spark = smoothstep(.86, .97, lit);
+        if (part == 21) col = lerp(u.acc.rgb * lerp(.55, 1.08, smoothstep(-.3, .8, lit)), ((float3)(1)), spark * .9);
+        else {
+            float3 low = part == 19 ? float3(.70, .40, .06) : float3(.47, .53, .66), mid = part == 19 ? float3(.98, .74, .20) : float3(.80, .85, .92), high = part == 19 ? float3(1.0, .95, .68) : float3(1, 1, 1);
+            col = lerp(lerp(low, mid, smoothstep(-.25, .45, lit)), high, smoothstep(.72, .96, lit) * .85) * lerp(.74, 1.0, smoothstep(.10, .45, nrm.z));      // a darker edge, so it shows on a coat of the same colour
+        }
+    }
     if (part == 11 && u.p2.z < 5 && u.p3.w == 1) col = float3(.95, .75, .25) * lerp(.8, 1.05, clamp(nrm.y + .7, 0.0, 1.0));
 
     // Gently darker towards the ground, which gives light coats some volume
