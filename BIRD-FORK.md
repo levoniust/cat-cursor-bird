@@ -38,6 +38,12 @@ Every setting works on the bird. "Ears" is its crest, "Inside of ears" its cheek
 - Measured on Windows with an RTX 5070 Ti, graphics time per picture at 900 pictures a second: jenday flying 0.14 to 0.09 ms, black cat running 0.10 to 0.05 ms.
 - A release build carries its compiled shader, so the pet appears at once.
 
+## The reptiles, the crown and the tiara (Windows only for now)
+
+- `windows/Lizard.cs` (Beardie) and `windows/Snake.cs` (Cleo and the corn snake), with their skin in `scales()` in `windows/cat.hlsl`. `Animator.kind` picks the moves. Their pages are in [`docs/pets`](docs/pets).
+- `Rig.Crown` and `Rig.Tiara`. Ears move aside for a crown, and crests and spikes on the head make room.
+- Checked on 2026-12-26: all 183 `--logictest`, `--sheet` and editor checks pass on Windows 11, and the characters that were there before look the same without a crown. The Mac app does not have any of this yet.
+
 To make another pet, follow [`docs/NEW-PET.md`](docs/NEW-PET.md).
 
 ## Checked on 2026-12-26

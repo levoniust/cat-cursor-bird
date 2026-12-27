@@ -53,6 +53,18 @@ Leave the mouse alone for a few seconds and your cat starts to play. Pick its to
 
 Two of the 14 are birds: the jenday conure (yellow head, orange-red belly, green wings with blue tips, black beak) and the green-cheeked conure (green back and wings, yellow chest, orange head). This sheet predates them; regenerate with `promo poster docs/characters.png` on a Mac to include it.
 
+## 3 reptiles (Windows only for now)
+
+![Beardie the bearded dragon, Cleo the snake and the corn snake](docs/reptiles.png)
+
+Beardie the bearded dragon runs on two legs and puffs up a dark beard. Cleo, a red corn snake, slithers, coils up to rest and rolls like a hoop, and so does her cousin in the usual corn snake colours. Hold the right mouse button and drag: Beardie hangs on to the pointer with its tongue, a snake is pulled along by its tail, and a bird by one foot.
+
+## A crown and a tiara (Windows only for now)
+
+![A black cat, Cleo and a fox with a gold crown, a bunny and a jenday conure with a silver tiara](docs/crowns.png)
+
+They fit every character. The colour under **Wearing** is the colour of the jewels.
+
 ## 6 superheroes (Mac only for now)
 
 ![Voltpaw, Emberfox, Frostbun, Bouldor, Duskclaw and Novahound](docs/heroes.png)
